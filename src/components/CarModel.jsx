@@ -804,6 +804,20 @@ const noGlb = () => null
 const useGlb = USE_GLB ? useCarGlb : noGlb
 const useGeo = USE_GLB ? noGlb : useCarGeometry
 
+// soft round falloff for the light around a pipe mouth
+let glowTex = null
+function glowMap() {
+  if (glowTex) return glowTex
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  for (let i = 0; i <= 8; i++) r.addColorStop(i / 8, `rgba(255,255,255,${(1 - i / 8) ** 2.6})`)
+  g.fillStyle = r
+  g.fillRect(0, 0, 64, 64)
+  return (glowTex = new THREE.CanvasTexture(c))
+}
+
 export default function CarModel(props) {
   return (
     <Suspense fallback={null}>
@@ -880,7 +894,8 @@ function CarModelInner({ ghost = false, color = '#2f6dff', live = false, model }
   // blue bloom around each pipe mouth
   const glowMat = useMemo(
     () =>
-      new THREE.MeshBasicMaterial({
+      new THREE.SpriteMaterial({
+        map: glowMap(),
         color: '#3d8bff',
         transparent: true,
         opacity: 0,
@@ -928,7 +943,8 @@ function CarModelInner({ ghost = false, color = '#2f6dff', live = false, model }
 
     for (const r of spin) if (r.current) r.current.rotation.x = -s.wheelSpin
     if (glb) {
-      for (const g of glb.steer) g.rotation.y = steerAngle
+      // less lock than the drawn car: these tyres fill their arches
+      for (const g of glb.steer) g.rotation.y = s.steer * 0.3
       for (const g of glb.spin) g.rotation[glb.spinAxis] = s.wheelSpin * glb.spinSign
       const lit = 0.7 + (s.brake > 0.05 || s.handbrake ? 5 : 0)
       for (const m of glb.brake) m.emissiveIntensity = lit
@@ -975,8 +991,7 @@ function CarModelInner({ ghost = false, color = '#2f6dff', live = false, model }
   })
 
   const tailZ = glb ? glb.tailZ + 0.05 : -2.22
-  const PIPE_K = glb ? 1.3 : 1
-  const PIPE_Y = glb ? -0.3 : -0.26
+  const pipes = glb ? glb.pipes : PIPE_X.map((x) => [x, -0.26])
 
   return (
     <group ref={attitude}>
@@ -998,25 +1013,21 @@ function CarModelInner({ ghost = false, color = '#2f6dff', live = false, model }
             <mesh geometry={geo.tips} material={mat.exhaust} />
           </>
         )}
-        {/* the modelled cars have a left and a right exhaust; the drawn car has four pipes */}
-        {(glb ? [-0.35, 0.35] : PIPE_X).map((x, i) => (
+        {pipes.map(([x, y, inset = 0], i) => (
           <group key={x}>
             {live && (
               <>
-                <group ref={flames[i]} position={[x * PIPE_K, PIPE_Y, tailZ]} visible={false}>
+                <group ref={flames[i]} position={[x, y, tailZ + inset]} visible={false}>
                   <mesh geometry={flameGeo}>
                     <primitive object={flameMats[i]} attach="material" />
                   </mesh>
                 </group>
-                <mesh position={[x * PIPE_K, PIPE_Y, tailZ - 0.02]}>
-                  <sphereGeometry args={[0.2, 12, 8]} />
-                  <primitive object={glowMat} attach="material" />
-                </mesh>
+                <sprite position={[x, y, tailZ + inset - 0.06]} scale={0.7} material={glowMat} />
               </>
             )}
           </group>
         ))}
-        {live && <pointLight ref={flameLight} position={[0, -0.1, tailZ - 0.5]} color="#4d8dff" intensity={0} distance={7} decay={2} />}
+        {live && <pointLight ref={flameLight} position={[0, -0.1, tailZ - 0.9]} color="#4d8dff" intensity={0} distance={7} decay={2} />}
       </group>
 
       {glb ? (

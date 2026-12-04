@@ -2,11 +2,14 @@ import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { carShine } from '../game/carShine.js'
+import { THEME } from '../game/themes.js'
 
 // The modelled cars (credits and licences in public/assets/CREDITS.md). Each is
-// fitted to the game's wheel radius and axle line, with the wheels hung on
-// steer > spin pivots.
+// scaled to a real length and stood on the game's contact patch, with the wheels
+// hung on steer > spin pivots.
 //
+//   length     - nose to tail, metres
+//   pipes      - where the exhausts are: [x, y, how far in from the tail], metres from the car's origin
 //   paint      - material names that take the player's colour (second is trim)
 //   brake      - material names lit by the brake pedal
 //   hide       - material names not drawn (plates, badges)
@@ -21,6 +24,8 @@ const DRACO = BASE + 'draco/'
 const CARS = {
   concept: {
     url: 'assets/car/CarConcept.glb',
+    length: 3.85,
+    pipes: [[0.4, -0.3], [-0.4, -0.3]],
     paint: ['Paint 1', 'Paint 2'],
     brake: ['Brakelight'],
     hide: ['License'],
@@ -29,6 +34,8 @@ const CARS = {
   },
   coupe: {
     url: 'assets/car/porsche911.glb',
+    length: 4.5,
+    pipes: [[0.5, -0.33, 0.12], [-0.5, -0.33, 0.12]],
     paint: ['paint'],
     brake: [],
     // one material covers head and tail lamps; only the tail ones are brake lights
@@ -39,6 +46,8 @@ const CARS = {
   },
   classic: {
     url: 'assets/car/datsun240k.glb',
+    length: 4.5,
+    pipes: [[0.5, -0.36, 0.1], [0.41, -0.36, 0.1]],
     paint: ['paint'],
     brake: ['red_glass'],
     hide: ['license', 'stickers'],
@@ -96,7 +105,8 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
         // metallic paint under a clear coat, so the sky rolls over the panels
         c.color.copy(paint)
         c.map = null
-        c.metalness = 0.6
+        // a night sky gives metal almost nothing to reflect, so the colour itself carries it
+        c.metalness = THEME.city ? 0.25 : 0.6
         c.roughness = 0.38
         c.clearcoat = 1
         c.clearcoatRoughness = 0.04
@@ -121,6 +131,8 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
         c.metalness = 0
         carShine(c)
       }
+      // bright trim mirrors the road beside it, not the colour of the far ground
+      if (pi < 0 && !glassy && c.metalness > 0.7 && c.roughness < 0.6) carShine(c)
       if (starts(n, spec.brake) >= 0) {
         c.emissive.set('#ff1408')
         c.emissiveMap = null
@@ -179,14 +191,15 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
     }
 
     // which way the car lies: its long axis becomes z
-    const all = new THREE.Box3().setFromObject(root)
+    const all = new THREE.Box3().setFromObject(root, true)
     const size = all.getSize(new THREE.Vector3())
     const quarterTurn = size.x > size.z
 
     if (spec.wheelNodes) {
       for (const name of spec.wheelNodes) {
         const w = root.getObjectByName(name)
-        box.setFromObject(w)
+        // vertex by vertex: the quick box is padded by a third on a turned node
+        box.setFromObject(w, true)
         const c = box.getCenter(new THREE.Vector3())
         r = (box.max.y - box.min.y) / 2
         const [st, sp] = hang(c)
@@ -240,7 +253,8 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
     const zf = (cz[0].z + cz[1].z) / 2
     const zr = (cz[2].z + cz[3].z) / 2
     const flip = spec.flip ?? zf < zr
-    const s = wheelR / r
+    const s = spec.length / Math.max(size.x, size.z)
+    const axleY = wheelY - wheelR + r * s
     const mid = new THREE.Vector3((cz[0].x + cz[1].x) / 2, cz[0].y, (zf + zr) / 2)
     const sign = flip ? -1 : 1
     const allT = all.clone().applyMatrix4(T)
@@ -252,7 +266,7 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
       g.add(inner)
       g.scale.setScalar(s)
       g.rotation.y = flip ? Math.PI : 0
-      g.position.set(-mid.x * s * sign, wheelY - mid.y * s, -mid.z * s * sign)
+      g.position.set(-mid.x * s * sign, axleY - mid.y * s, -mid.z * s * sign)
     }
     // lamps that share a material front and back: light only the ones behind the middle
     if (!ghost && spec.brakeRear) {
@@ -278,7 +292,9 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
       steer: P && flip ? steer.slice(2) : steer.slice(0, 2),
       spin,
       spinAxis: turnY ? 'z' : 'x',
-      spinSign: (flip ? -1 : 1) * (turnY ? -1 : 1),
+      // the game's wheel turns at its own radius
+      spinSign: ((flip ? -1 : 1) * (turnY ? -1 : 1) * wheelR) / (r * s),
+      pipes: spec.pipes,
       brake,
       tailZ,
     }
