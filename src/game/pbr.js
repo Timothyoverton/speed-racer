@@ -50,12 +50,13 @@ export function pbrSet(name, source = 'polyhaven') {
 //   mean  - the scan's average brightness (0..1), so the patches centre on 1
 //   tint, gain - multiply the scanned colour; gain may exceed 1
 //   attr  - the geometry already carries uvs in metres (ribbon.js): use those
+//   plan  - always project from above (ground, mounds), never from the side
 //   grey  - 0..1: pull the scan's own colour cast out
 //   shade - GLSL run after the texture, with `vec2 m` (metres), `vec3 wpos`,
 //           diffuseColor, and `float srRough` (a roughness multiplier) to write to
 //   pars, lit, uniforms - extra declarations, and GLSL run on `outgoingLight` last
 //   key   - names the `shade` variant for the shader cache
-export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3, tint = '#ffffff', gain = 1, normalScale = 1, roughness = 1, envMapIntensity = 1, attr = false, grey = 0, shade = '', pars = '', lit = '', uniforms = null, matte = false, key = '', vertexColors = false } = {}) {
+export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3, tint = '#ffffff', gain = 1, normalScale = 1, roughness = 1, envMapIntensity = 1, attr = false, grey = 0, shade = '', pars = '', lit = '', uniforms = null, matte = false, plan = false, key = '', vertexColors = false } = {}) {
   const s = pbrSet(name, source)
   const mat = new THREE.MeshStandardMaterial({
     map: s.map,
@@ -86,7 +87,7 @@ export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3,
         wp = modelMatrix * wp;
         wn = abs(normalize(mat3(modelMatrix) * wn));
         vec2 wuv = wn.y >= wn.x && wn.y >= wn.z ? wp.xz : (wn.x >= wn.z ? wp.zy : wp.xy);
-        ${attr ? 'wuv = uv;' : ''}
+        ${attr ? 'wuv = uv;' : plan ? 'wuv = wp.xz;' : ''}
         vMetres = wuv;
         vSrWorld = wp.xyz;
         wuv *= ${k};
@@ -143,6 +144,6 @@ export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3,
       }`,
     )
   }
-  mat.customProgramCacheKey = () => `scanned:${name}:${k}:${macro}:${mean}:${attr}:${grey}:${matte}:${key}`
+  mat.customProgramCacheKey = () => `scanned:${name}:${k}:${macro}:${mean}:${attr}:${grey}:${matte}:${plan}:${key}`
   return mat
 }

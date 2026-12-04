@@ -2,7 +2,8 @@
 // seed, so it costs a handful of draw calls and looks the same every run.
 // What gets generated depends on the track theme — Test Pad keeps the original
 // forest, stands and floodlights; the other five are different places.
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import Boxes, { Shapes } from './Boxes.jsx'
 import { BOUNDS, GROUND_Y } from '../game/trackVisuals.js'
@@ -13,6 +14,7 @@ import { Cacti, Landforms, Palms } from './Nature.jsx'
 import { blocked, forwardAxis, lateralAxis, pick, rng } from '../game/scatter.js'
 import NightCity from './NightCity.jsx'
 import { ripple } from '../game/water.js'
+import { drawGroundShade, followShade } from '../game/groundShade.js'
 import Props, { STAND_DEPTH } from './Props.jsx'
 import { TRACK } from '../game/track.js'
 import { trackMaterials, UW, CAUSTIC_GLSL, causticMap, litUnderwater } from '../game/materials.js'
@@ -1319,6 +1321,27 @@ export default function Scenery() {
     g.computeVertexNormals()
     return g
   }, [span, cx, cz])
+  useEffect(() => {
+    if (!REAL) return
+    const list = []
+    for (const t of extra.treeSpots) {
+      const sp = flora[t.species].preset
+      const bush = sp.startsWith('Bush')
+      const pine = sp.startsWith('Pine')
+      list.push({ x: t.x, z: t.z, h: t.h, r: t.h * t.girth * (bush ? 0.6 : pine ? 0.2 : 0.33), kind: bush ? 'block' : pine ? 'cone' : 'crown', real: !t.lite })
+    }
+    for (const t of extra.palmSpots) list.push({ x: t.p[0], z: t.p[2], h: 9, r: 2.6, kind: 'crown', real: true })
+    for (const t of extra.cactusSpots) list.push({ x: t.p[0], z: t.p[2], h: 4, r: 0.4, kind: 'block', real: true })
+    for (const kind in extra.land || {}) {
+      for (const t of extra.land[kind]) {
+        list.push({ x: t.p[0], z: t.p[2], h: t.s[1] * (kind === 'mountain' ? 0.85 : 0.9), r: Math.min(t.s[0], t.s[2]) * (kind === 'mountain' ? 0.75 : 0.42), kind: kind === 'mountain' ? 'cone' : 'block', real: kind !== 'mountain' })
+      }
+    }
+    drawGroundShade(list)
+  }, [extra, flora])
+  useFrame(() => {
+    if (REAL) followShade()
+  })
   const trunkGeo = extra.palm ? geos.cyl : geos.cone
   const scrubGeo = extra.roundScrub ? geos.ball : geos.cone
 

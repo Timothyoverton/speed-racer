@@ -91,6 +91,25 @@ function plan() {
     tower(x, z, w, d, 18 + rand() * 46 + near * (50 + rand() * 150), Math.round(rand() * 4) * 0.39)
     i++
   }
+  // low blocks between the streets (one every 70 m, see streets()), so from the road
+  // the ground is roofs with light between them
+  const tall = boxes.slice()
+  const G = 70, N = Math.ceil((R + 1150) / G)
+  for (let gx = Math.floor(cx / G) - N; gx <= Math.floor(cx / G) + N; gx++) {
+    for (let gz = Math.floor(cz / G) - N; gz <= Math.floor(cz / G) + N; gz++) {
+      const mx = (gx + 1) * G, mz = (gz + 1) * G
+      if (Math.hypot(mx - cx, mz - cz) > R + 1150) continue
+      for (const [u, v] of [[-13, -13], [13, -13], [-13, 13], [13, 13]]) {
+        if (rand() < 0.1) continue
+        const w = 19 + rand() * 6, d = 19 + rand() * 6
+        const x = mx + u, z = mz + v
+        if (blocked(x, z, 18) || tall.some((b) => Math.abs(b.p[0] - x) < (b.s[0] + b.s[2] + w) * 0.42 && Math.abs(b.p[2] - z) < (b.s[0] + b.s[2] + d) * 0.42)) continue
+        const h = 7 + rand() * rand() * 22
+        boxes.push({ p: [x, GROUND_Y + h / 2, z], r: [0, 0, 0], s: [w, h, d] })
+        tints.push(pick(rand, CITY.walls))
+      }
+    }
+  }
   // lift housings, tanks and air handlers on the nearer roofs
   const near = boxes.filter((b) => b.s[0] > 8 && Math.hypot(b.p[0] - cx, b.p[2] - cz) < R + 120)
   for (const b of near) {
@@ -149,7 +168,11 @@ function facade() {
           room *= mix(1.0, 0.35, step(0.6, srHash(id + 5.0)) * step(0.55, f.y));
           room *= 0.75 + 0.5 * srNoise(vec2(f.x * 5.0 + id.x * 9.0, f.y * 3.0 + id.y * 5.0));
           room = mix(room, 0.8, blur);
-          totalEmissiveRadiance += lamp * pane * on * room * (0.5 + 0.9 * tone) * 0.85;
+          totalEmissiveRadiance += lamp * pane * on * room * (0.3 + 1.25 * tone * tone) * 0.9;
+          // curtains drawn in from the sides, and people's clutter along the sill
+          float cur = step(0.55, srHash(id * 3.1 + 2.0)) * 0.3 * srHash(id + 11.0);
+          totalEmissiveRadiance *= 1.0 - (1.0 - blur) * pane * on * 0.6 * (1.0 - smoothstep(cur, cur + 0.03, min(f.x - lo.x, hi.x - f.x)));
+          totalEmissiveRadiance *= 1.0 - (1.0 - blur) * pane * on * 0.5 * (1.0 - smoothstep(0.0, 0.03, f.y - lo.y - 0.14 * srHash(floor(vec2(f.x * 7.0, 0.0)) + id * 5.0)));
           // glazing bar
           float bar = (1.0 - smoothstep(0.02, 0.03 + aa.x, abs(f.x - 0.5))) * (1.0 - blur);
           on *= 1.0 - 0.8 * bar;

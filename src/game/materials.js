@@ -12,6 +12,7 @@ import {
   checkerMap, hazardMap, brickMap, waterfallMap, rockMap } from './textures.js'
 import { TRACK } from './track.js'
 import { ripple } from './water.js'
+import { SHADE_GLSL, SHADE_PARS, shadeUniforms } from './groundShade.js'
 import { NIGHT_LIT, NIGHT_PARS, WET_ROAD, nightUniforms } from './nightLight.js'
 import { THEME } from './themes.js'
 import { scannedMaterial } from './pbr.js'
@@ -449,13 +450,11 @@ export function trackMaterials() {
     if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, {
       ...sf.ground,
       matte: true,
-      // a field is never one green: dry straw patches and lusher hollows
-      ...(THEME.ground.kind === 'grass' && {
-        key: 'meadow',
-        shade: `float dry = smoothstep(0.42, 0.75, srFbm(m * 0.016)) * 0.55 + smoothstep(0.5, 0.8, srFbm(m * 0.11 + 7.0)) * 0.3;
-          float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-          diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.95, 0.9, 1.0), gl * vec3(1.5, 1.12, 0.46), dry);`,
-      }),
+      plan: true,
+      pars: SHADE_PARS,
+      uniforms: shadeUniforms,
+      key: THEME.ground.kind + '-land',
+      shade: GROUND_LOOK[THEME.ground.kind] + SHADE_GLSL,
     })
     if (sf.rock) cache.rock = scannedMaterial(sf.rock.set, sf.rock)
     if (sf.road) {
@@ -477,6 +476,24 @@ export function trackMaterials() {
 // The post-processing composer blends in linear light, where a translucent glow
 // lands about three times brighter over a dark scene than it does when blended in
 // gamma space. The emissive is kept low so the curtain doesn't wash the view.
+// Large-scale variation on open ground, so it doesn't read as one repeated tile.
+const GROUND_LOOK = {
+  // dry straw patches and lusher hollows
+  grass: `{
+    float dry = smoothstep(0.42, 0.75, srFbm(m * 0.016)) * 0.55 + smoothstep(0.5, 0.8, srFbm(m * 0.11 + 7.0)) * 0.3;
+    float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+    diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.95, 0.9, 1.0), gl * vec3(1.5, 1.12, 0.46), dry);
+  }`,
+  // wind-packed drifts: long soft ridges, bluer where they dip
+  snow: `{
+    float drift = srFbm(vec2(dot(m, vec2(0.8, 0.6)) * 0.012, dot(m, vec2(-0.6, 0.8)) * 0.05)) * 0.6 + srFbm(m * 0.09 + 3.0) * 0.4;
+    float l = dot(diffuseColor.rgb, vec3(0.333));
+    diffuseColor.rgb = mix(vec3(l), vec3(0.8), 0.6) * mix(vec3(0.74, 0.82, 0.95), vec3(1.07, 1.07, 1.05), smoothstep(0.3, 0.65, drift));
+  }`,
+  // paler where the wind has laid loose sand, darker crusted flats
+  sand: `diffuseColor.rgb *= mix(vec3(0.82, 0.78, 0.74), vec3(1.14, 1.12, 1.06), smoothstep(0.3, 0.7, srFbm(m * 0.014) * 0.65 + srFbm(m * 0.08 + 5.0) * 0.35));`,
+}
+
 export function gateMaterial(color) {
   // a light curtain: strongest at the road and gone before head height
   if (THEME.surfaces?.road) {

@@ -254,13 +254,13 @@ export const THEMES = {
       rock: { set: 'rock_face_03', tile: 16, macro: 0.5, mean: 0.158, gain: 5.5 },
       road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#c4cbd4' },
       wall: { set: 'concrete_wall_008', tile: 3 },
-      ground: { set: 'snow_02', tile: 6, macro: 0.5, mean: 0.386, envMapIntensity: 0.6 },
+      ground: { set: 'snow_02', tile: 9, macro: 0.2, mean: 0.386, normalScale: 0.6, envMapIntensity: 0.6 },
     },
     ground: { kind: 'snow', color: '#e3ebf3' },
     landforms: ['rock_face_03', { tile: 34, mean: 0.158, gain: 1.25, grey: 0.85, snow: { from: 0.57, color: '#e6edf5' } }],
     scenery: {
       forest: {
-        woods: { count: 2500, reach: 700, clear: 45 },
+        woods: { count: 7000, reach: 800, clear: 45 },
         count: 425,
         clear: 18,
         band: [16, 110],
