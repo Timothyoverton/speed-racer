@@ -148,7 +148,7 @@ export function palm(seed) {
 let palmMats = null
 export function palmMaterials() {
   if (palmMats) return palmMats
-  const fronds = new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 1.1 })
+  const fronds = new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.35, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 1.1 })
   fronds.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;')
@@ -179,7 +179,7 @@ export function saguaro(seed) {
       const crown = end < 0.09 ? Math.sqrt(Math.max(0, 1 - (1 - end / 0.09) ** 2)) : 1
       const body = lerp(0.86, 1.06, Math.sin(Math.PI * Math.min(1, t * 1.1)))
       // pale spines down every crest, shade in the folds
-      return [r0 * body * crown * (0.84 + 0.2 * rib), 0.42 + 0.62 * rib + (rib > 0.93 ? 0.75 : 0)]
+      return [r0 * body * crown * (0.84 + 0.2 * rib), 0.5 + 0.5 * rib + (rib > 0.93 ? 0.28 : 0)]
     }, out, green)
 
   limb(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.03, 0), new THREE.Vector3(0.006, 0.35, 0.004), new THREE.Vector3(-0.004, 0.7, 0), new THREE.Vector3(0, 1, 0)]), 0.062, 26)

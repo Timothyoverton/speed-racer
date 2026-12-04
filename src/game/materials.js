@@ -11,6 +11,7 @@ import {
   kerbMap,
   checkerMap, hazardMap, brickMap, waterfallMap, rockMap } from './textures.js'
 import { TRACK } from './track.js'
+import { NIGHT_LIT, NIGHT_PARS, WET_ROAD, nightUniforms } from './nightLight.js'
 import { THEME } from './themes.js'
 import { scannedMaterial } from './pbr.js'
 import { roadShade, kerbShade, wallShade } from './surfaceShades.js'
@@ -431,16 +432,18 @@ export function trackMaterials() {
   }
   // Themes with scanned surfaces swap them in over the drawn ones.
   const sf = THEME.surfaces
+  // street lamps, for the pieces that know where along the lap they are
+  const night = THEME.city ? { pars: NIGHT_PARS, lit: NIGHT_LIT, uniforms: nightUniforms() } : {}
   if (sf) {
     if (sf.road) {
       cache.rampTop = scannedMaterial(sf.road.set, sf.road)
       // the swept road, kerbs and barriers (ribbon.js) carry uvs in metres
-      cache.asphalt = scannedMaterial(sf.road.set, { ...sf.road, attr: true, shade: roadShade(TRACK, sf.road), key: 'road' })
-      cache.kerb = scannedMaterial(sf.wall.set, { tile: 2, attr: true, normalScale: 0.6, shade: kerbShade(sf.road), key: 'kerb' })
+      cache.asphalt = scannedMaterial(sf.road.set, { ...sf.road, ...night, attr: true, shade: roadShade(TRACK, sf.road) + (THEME.city ? WET_ROAD : ''), key: 'road' })
+      cache.kerb = scannedMaterial(sf.wall.set, { ...night, tile: 2, attr: true, normalScale: 0.6, shade: kerbShade(sf.road), key: 'kerb' })
     }
     if (sf.wall) {
       cache.concrete = scannedMaterial(sf.wall.set, sf.wall)
-      cache.barrier = scannedMaterial(sf.wall.set, { ...sf.wall, attr: true, grey: 0.6, vertexColors: true, shade: wallShade(sf.road), key: 'barrier' })
+      cache.barrier = scannedMaterial(sf.wall.set, { ...sf.wall, ...night, attr: true, grey: 0.6, vertexColors: true, shade: wallShade(sf.road), key: 'barrier' })
     }
     if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, sf.ground)
     if (sf.rock) cache.rock = scannedMaterial(sf.rock.set, sf.rock)

@@ -62,7 +62,7 @@ export const THEMES = {
     tufts: { span: 84, count: 42000, height: 0.42, width: 1, root: '#2c3a14', tip: '#6f8a35', dry: '#a39a55' },
     scenery: {
       forest: {
-        woods: { count: 5000, reach: 760, clear: 45 },
+        woods: { count: 9000, reach: 1150, clear: 45 },
         count: 620, clear: 26, reach: 300, snow: 0, palette: LEAF, bark: BARK,
         // grown by ez-tree and instanced (Trees.jsx). Trees within fullWithin
         // metres of the road get the detailed model.
@@ -246,7 +246,7 @@ export const THEMES = {
       ground: { set: 'snow_02', tile: 6, macro: 0.5, mean: 0.386, envMapIntensity: 0.6 },
     },
     ground: { kind: 'snow', color: '#e3ebf3' },
-    landforms: ['rock_face_03', { tile: 34, mean: 0.158, gain: 1.6, grey: 0.5, snow: { from: 0.66, color: '#e6edf5' } }],
+    landforms: ['rock_face_03', { tile: 34, mean: 0.158, gain: 1.25, grey: 0.85, snow: { from: 0.57, color: '#e6edf5' } }],
     scenery: {
       forest: {
         woods: { count: 2500, reach: 700, clear: 45 },
@@ -338,7 +338,7 @@ export const THEMES = {
     scenery: {
       // half Test Pad's forest
       forest: {
-        woods: { count: 2500, reach: 760, clear: 50 },
+        woods: { count: 4500, reach: 1100, clear: 50 },
         count: 310, clear: 30, reach: 300, snow: 0, palette: LEAF, bark: BARK,
         model: {
           species: [
@@ -388,20 +388,21 @@ export const THEMES = {
   // Night industrial. The moon is bright enough that the asphalt stays readable;
   // the sky itself stays dark, with stars in the dome rather than a second mesh.
   'mission-impossible-5': {
-    sky: { zenith: '#070b18', horizon: '#1a2236', sun: '#d5def8', warm: 0, glow: 0.42, stars: 1, tone: true },
-    sun: { dir: [-0.4, 0.82, 0.42], color: '#d0dcff', intensity: 2.25, disc: '#eef3ff', discSize: 8 },
-    fog: { color: '#1a2236', near: 260, far: 1500 },
-    hemi: { sky: '#2a3658', ground: '#141820', intensity: 0.42 },
+    sky: { zenith: '#070a16', horizon: '#2c2a3c', sun: '#d5def8', warm: 0, glow: 0.3, stars: 1, tone: true },
+    sun: { dir: [-0.4, 0.82, 0.42], color: '#b9c9f5', intensity: 0.75, disc: '#eef3ff', discSize: 8 },
+    fog: { color: '#2c2a3c', near: 260, far: 1500 },
+    haze: { density: 1 / 900, start: 30, sun: [0, 0, 0], max: 0.92 },
+    hemi: { sky: '#44527c', ground: '#4a3a30', intensity: 0.9 },
     env: {
       sky: '#12182c',
       ground: '#1a1e28',
       groundIntensity: 0.2,
       sun: '#c9d6ff',
       sunIntensity: 3.2,
-      strip: '#8aa0c8',
-      stripIntensity: 0.55,
-      fill: '#1c2744',
-      fillIntensity: 0.35,
+      strip: '#ffd2a0',
+      stripIntensity: 2.2,
+      fill: '#2c3960',
+      fillIntensity: 0.8,
     },
     exposure: 1.12,
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
@@ -410,33 +411,16 @@ export const THEMES = {
       wall: { set: 'concrete_wall_008', tile: 3 },
     },
     ground: { kind: 'night', color: '#2a3142' },
-    scenery: {
-      skyline: {
-        count: 60,
-        min: 120,
-        span: 600,
-        palette: ['#1c2232', '#232a3c', '#171c2a', '#2a3248', '#1f2638'],
-        windows: ['#ffd98a', '#9ad4ff', '#ff8ac4', '#fff4d0', '#7dffe0', '#c4b0ff'],
-      },
-      blocks: {
-        count: 48,
-        minOff: 22,
-        maxOff: 110,
-        palette: ['#2a303c', '#343b4a', '#232830', '#3a4254', '#1e242e', '#404858'],
-      },
-      lamps: {
-        every: 3,
-        off: 6.5,
-        sides: 2,
-        palette: ['#fff1c4', '#ffd98a', '#fff8e0', '#ffe0a0'],
-      },
-      neon: {
-        every: 2,
-        off: 5.2,
-        sides: 2,
-        palette: ['#25e6ff', '#ff3d8a', '#7d5cff', '#39ffb0', '#ffb020', '#ff4d4d'],
-      },
+    // NightCity.jsx and nightLight.js
+    city: {
+      near: 130,
+      far: 190,
+      signs: 46,
+      walls: ['#5b6270', '#6a6660', '#4b525f', '#77706a', '#535a6b', '#645c58'],
+      lamp: '#ffc98a',
+      power: 210,
     },
+    scenery: {},
   },
 
   // The bottom of an aquarium. Teal water overhead, pale sand underfoot, and the

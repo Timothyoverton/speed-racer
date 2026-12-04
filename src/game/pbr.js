@@ -53,8 +53,9 @@ export function pbrSet(name, source = 'polyhaven') {
 //   grey  - 0..1: pull the scan's own colour cast out
 //   shade - GLSL run after the texture, with `vec2 m` (metres), `vec3 wpos`,
 //           diffuseColor, and `float srRough` (a roughness multiplier) to write to
+//   pars, lit, uniforms - extra declarations, and GLSL run on `outgoingLight` last
 //   key   - names the `shade` variant for the shader cache
-export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3, tint = '#ffffff', gain = 1, normalScale = 1, roughness = 1, envMapIntensity = 1, attr = false, grey = 0, shade = '', key = '', vertexColors = false } = {}) {
+export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3, tint = '#ffffff', gain = 1, normalScale = 1, roughness = 1, envMapIntensity = 1, attr = false, grey = 0, shade = '', pars = '', lit = '', uniforms = null, key = '', vertexColors = false } = {}) {
   const s = pbrSet(name, source)
   const mat = new THREE.MeshStandardMaterial({
     map: s.map,
@@ -105,7 +106,7 @@ export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3,
     )
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec2 vMetres;\nvarying vec3 vSrWorld;\n${NOISE_GLSL}`)
-      .replace('void main() {', 'float srRough = 1.0;\nvoid main() {')
+      .replace('void main() {', 'float srRough = 1.0;\nfloat srWet = 0.0;\nvoid main() {')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * srRough, 0.04, 1.0);')
     if (macro > 0) {
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -124,6 +125,9 @@ export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3,
   const inner = mat.onBeforeCompile
   mat.onBeforeCompile = (shader) => {
     inner(shader)
+    if (uniforms) Object.assign(shader.uniforms, uniforms)
+    if (pars) shader.fragmentShader = shader.fragmentShader.replace('void main() {', pars + '\nvoid main() {')
+    if (lit) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', lit + '\n#include <opaque_fragment>')
     if (!shade && !grey) return
     // after the vertex/instance tint, so paint covers it
     shader.fragmentShader = shader.fragmentShader.replace(

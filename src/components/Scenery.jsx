@@ -10,7 +10,8 @@ import { HAS_TERRAIN, terrainHeight } from '../game/terrain.js'
 import Trees from './Trees.jsx'
 import Grass from './Grass.jsx'
 import { Cacti, Landforms, Palms } from './Nature.jsx'
-import { sampleTrack } from '../game/trackQuery.js'
+import { blocked, forwardAxis, lateralAxis, pick, rng } from '../game/scatter.js'
+import NightCity from './NightCity.jsx'
 import { TRACK } from '../game/track.js'
 import { trackMaterials, UW, CAUSTIC_GLSL, causticMap, litUnderwater } from '../game/materials.js'
 import { THEME } from '../game/themes.js'
@@ -21,115 +22,6 @@ const CROWD = ['#d84a4a', '#3a6ec4', '#f2f4f8', '#e0b03a', '#2f9a5a', '#8a93a6',
 const REAL = !!THEME.sky.photo
 const CLOUD_TINT = ['#ffffff', '#f7f9fc', '#eef3f8', '#fffdf8', '#e7eef6']
 const CONCRETE_TINT = ['#ffffff', '#f4f5f7', '#e8ebef', '#f7f4ef', '#eef1f4']
-
-function rng(seed) {
-  let a = seed
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-function pick(rand, list) {
-  return list[(rand() * list.length) | 0]
-}
-
-// Road forward at yaw 0 is +Z. +lateral (sampleTrack, yaw 0) is +X, which is
-// (cos yaw, -sin yaw). Check: yaw 0 → (1, 0).
-function lateralAxis(yaw) {
-  return [Math.cos(yaw), -Math.sin(yaw)]
-}
-function forwardAxis(yaw) {
-  return [Math.sin(yaw), Math.cos(yaw)]
-}
-
-// Anything scattered near the circuit has to stay off the tarmac, the barriers,
-// the stunt ramps and the gaps. sampleTrack only answers "near a tile"; a gap
-// is a hole with no tile, and a 40m mesa still overlaps the road when its
-// centre is clear. So the test is distance to the ribbon (tiles + the voids
-// between them), widened by the object's own radius.
-function buildKeepOut() {
-  const CELL = 48
-  const buckets = new Map()
-  const segs = []
-  const add = (ax, az, bx, bz, radius) => segs.push({ ax, az, bx, bz, radius })
-
-  const ends = TRACK.tiles.map((t) => {
-    const [fx, fz] = forwardAxis(t.rot[1])
-    const horiz = Math.cos(t.pitch || 0)
-    const half = t.size[2] / 2
-    const dx = fx * horiz * half
-    const dz = fz * horiz * half
-    return {
-      a: [t.pos[0] - dx, t.pos[2] - dz],
-      b: [t.pos[0] + dx, t.pos[2] + dz],
-    }
-  })
-  const ribbon = TRACK.roadWidth / 2 + 1.4
-  for (let i = 0; i < ends.length; i++) {
-    add(ends[i].a[0], ends[i].a[1], ends[i].b[0], ends[i].b[1], ribbon)
-    if (i + 1 < ends.length && !TRACK.tiles[i + 1].branchStart) {
-      const gap = Math.hypot(ends[i + 1].a[0] - ends[i].b[0], ends[i + 1].a[1] - ends[i].b[1])
-      // corner chords miss by a few tens of centimetres; a real hole is >= 5m
-      if (gap > 3) add(ends[i].b[0], ends[i].b[1], ends[i + 1].a[0], ends[i + 1].a[1], ribbon)
-    }
-  }
-  for (const p of TRACK.pools) {
-    const [fx, fz] = forwardAxis(p.yaw)
-    const len = p.size[1]
-    add(p.pos[0] - fx * len / 2, p.pos[2] - fz * len / 2, p.pos[0] + fx * len / 2, p.pos[2] + fz * len / 2, p.size[0] / 2 + 2)
-  }
-  for (const rp of TRACK.ramps) {
-    add(rp.start[0], rp.start[2], rp.lip[0], rp.lip[2], rp.size[0] / 2 + 3)
-  }
-  for (const w of TRACK.walls) {
-    add(w.pos[0], w.pos[2], w.pos[0], w.pos[2], Math.max(w.size[0], w.size[2]) / 2 + 2)
-  }
-  for (const f of TRACK.falls) {
-    const [lx, lz] = lateralAxis(f.yaw)
-    const hw = f.width / 2
-    add(f.pos[0] - lx * hw, f.pos[2] - lz * hw, f.pos[0] + lx * hw, f.pos[2] + lz * hw, 4)
-  }
-
-  for (const s of segs) {
-    const x0 = Math.floor((Math.min(s.ax, s.bx) - s.radius) / CELL)
-    const x1 = Math.floor((Math.max(s.ax, s.bx) + s.radius) / CELL)
-    const z0 = Math.floor((Math.min(s.az, s.bz) - s.radius) / CELL)
-    const z1 = Math.floor((Math.max(s.az, s.bz) + s.radius) / CELL)
-    for (let x = x0; x <= x1; x++) {
-      for (let z = z0; z <= z1; z++) {
-        const k = x + ',' + z
-        let list = buckets.get(k)
-        if (!list) buckets.set(k, (list = []))
-        list.push(s)
-      }
-    }
-  }
-
-  return function blocked(x, z, extra) {
-    const on = sampleTrack(x, z)
-    if (on && Math.abs(on.lateral) < TRACK.roadWidth / 2 + extra) return true
-    const list = buckets.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL))
-    if (!list) return false
-    const lim = extra
-    for (let i = 0; i < list.length; i++) {
-      const s = list[i]
-      const abx = s.bx - s.ax
-      const abz = s.bz - s.az
-      const len2 = abx * abx + abz * abz || 1
-      let u = ((x - s.ax) * abx + (z - s.az) * abz) / len2
-      if (u < 0) u = 0
-      else if (u > 1) u = 1
-      const dx = x - (s.ax + abx * u)
-      const dz = z - (s.az + abz * u)
-      if (dx * dx + dz * dz < (s.radius + lim) * (s.radius + lim)) return true
-    }
-    return false
-  }
-}
 
 function noiseGround(kind, color) {
   const N = 128
@@ -248,7 +140,6 @@ export default function Scenery() {
 
   const extra = useMemo(() => {
     const rand = rng(1337)
-    const blocked = buildKeepOut()
     const out = {
       treeSpots: [], palmSpots: [], cactusSpots: [],
       land: { mesa: [], hoodoo: [], mountain: [] },
@@ -989,96 +880,6 @@ export default function Scenery() {
       })
     }
 
-    if (spec.skyline) {
-      const k = spec.skyline
-      // Towers face the circuit and carry a sparse grid of lit windows, so the
-      // horizon reads as a lived-in industrial district, not a flat slab.
-      for (let i = 0, tries = 0; i < k.count && tries < k.count * 12; tries++) {
-        const a = rand() * Math.PI * 2
-        const rad = Math.max(k.min, R + 80) + rand() * k.span
-        const w = 14 + rand() * 30
-        const d = 14 + rand() * 26
-        const h = 45 + rand() * 150
-        const x = cx + Math.cos(a) * rad
-        const z = cz + Math.sin(a) * rad
-        if (blocked(x, z, Math.hypot(w, d) * 0.5 + 10)) continue
-        const yaw = Math.atan2(cx - x, cz - z)
-        put(out.solid, out.solidColors, { p: [x, gy + h / 2, z], r: [0, yaw, 0], s: [w, h, d] }, pick(rand, k.palette))
-        const sy = Math.sin(yaw)
-        const cy = Math.cos(yaw)
-        const cols = Math.max(2, Math.floor(w / 4.5))
-        const rows = Math.floor((h - 8) / 7)
-        for (let rI = 0; rI < rows; rI++) {
-          for (let cI = 0; cI < cols; cI++) {
-            if (rand() > 0.5) continue
-            const lx = (cI - (cols - 1) / 2) * 4.5
-            const ly = gy + 6 + rI * 7
-            put(out.glow, out.glowColors, {
-              p: [x + cy * lx + sy * (d / 2 + 0.1), ly, z - sy * lx + cy * (d / 2 + 0.1)],
-              r: [0, yaw, 0],
-              s: [2, 2.6, 0.2],
-            }, pick(rand, k.windows))
-          }
-        }
-        // red aircraft light on the taller ones
-        if (h > 80) {
-          put(out.glow, out.glowColors, { p: [x, gy + h + 1, z], r: [0, yaw, 0], s: [1.2, 1.2, 1.2] }, '#ff3b3b')
-        }
-        i++
-      }
-    }
-
-    if (spec.blocks) {
-      const b = spec.blocks
-      const wins = ['#ffd98a', '#9ad4ff', '#ff8ac4', '#fff4d0', '#7dffe0', '#c4b0ff']
-      scatterBeside(b.count, b.minOff, b.maxOff, 6, (x, z, yaw, tile) => {
-        const w = 7 + rand() * 14
-        const h = 8 + rand() * 16
-        const d = 6 + rand() * 10
-        if (blocked(x, z, Math.hypot(w, d) * 0.5 + 4)) return false
-        // grow up to the road when the ribbon is raised, so the block reads
-        // from the cockpit instead of sitting in the valley under it
-        const top = Math.max(gy + h, footOf(tile) + 3)
-        const span = top - gy
-        put(out.solid, out.solidColors, { p: [x, gy + span / 2, z], r: [0, yaw, 0], s: [w, span, d] }, pick(rand, b.palette))
-        const n = 3 + ((rand() * 4) | 0)
-        for (let k = 0; k < n; k++) {
-          const lx = (rand() - 0.5) * w * 0.7
-          const ly = top - 1.2 - rand() * Math.min(8, span * 0.4)
-          const [ax, az] = lateralAxis(yaw)
-          // local +X is lateral; park the window on that face, just proud of the wall
-          put(out.glow, out.glowColors, {
-            p: [x + ax * (w / 2 + 0.08) + Math.sin(yaw) * lx, ly, z + az * (w / 2 + 0.08) + Math.cos(yaw) * lx],
-            r: [0, yaw, 0],
-            s: [0.2, 1.3, 1.15],
-          }, pick(rand, wins))
-        }
-      })
-    }
-
-    if (spec.lamps) {
-      const L = spec.lamps
-      eachTile(L.every, L.off, L.sides || 1, ({ x, z, yaw, tile }) => {
-        const h = 7.5
-        const top = footOf(tile) + h
-        const span = top - gy
-        put(out.metal, out.metalColors, { p: [x, gy + span / 2, z], r: [0, yaw, 0], s: [0.22, span, 0.22] }, '#3c4452')
-        const tint = pick(rand, L.palette)
-        put(out.glow, out.glowColors, { p: [x, top + 0.15, z], r: [0, yaw, 0], s: [1.5, 0.28, 0.5] }, tint)
-      })
-    }
-
-    if (spec.neon) {
-      const n = spec.neon
-      eachTile(n.every, n.off, n.sides || 1, ({ x, z, yaw, tile }) => {
-        put(out.glow, out.glowColors, {
-          p: [x, footOf(tile) + 1.15 + rand() * 1.6, z],
-          r: [0, yaw, 0],
-          s: [0.18, 0.32, 4.2],
-        }, pick(rand, n.palette))
-      })
-    }
-
     // --- seabed (fish pond) -----------------------------------------------------
     // These stand on the floor, so they use gy rather than footOf(). A stalk that
     // rises past an elevated road is fine: it's kelp, and it's meant to be tall.
@@ -1475,6 +1276,7 @@ export default function Scenery() {
       {extra.cactusSpots.length > 0 && <Cacti spots={extra.cactusSpots} />}
       {THEME.landforms && <Landforms lists={extra.land} />}
       {THEME.tufts && <Grass />}
+      {THEME.city && <NightCity />}
 
       {sea && (
         <group position={[0, GROUND_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>

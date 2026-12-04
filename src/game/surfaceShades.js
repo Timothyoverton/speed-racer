@@ -35,11 +35,11 @@ export function roadShade(track, { dust = '#7d7358' } = {}) {
 
     // sealed cracks wandering along and across the lanes
     vec2 jag = m + (vec2(srNoise(m * 2.6), srNoise(m * 2.6 + 31.0)) - 0.5) * 0.35;
-    float c1 = abs(srNoise(vec2(jag.x * 0.42, jag.y * 0.07) + 7.0) - 0.5);
-    float c2 = abs(srNoise(vec2(jag.x * 0.1, jag.y * 0.23) + 43.0) - 0.5);
+    float c1 = srContour(jag * vec2(0.42, 0.07) + 7.0, vec2(0.42, 0.07));
+    float c2 = srContour(jag * vec2(0.1, 0.23) + 43.0, vec2(0.1, 0.23));
     float fine = 1.0 - smoothstep(0.02, 0.1, aaY);
     float some = smoothstep(0.58, 0.7, srNoise(m * vec2(0.11, 0.021) + 5.0));
-    float crack = max(1.0 - smoothstep(0.001, 0.0045, c1), 1.0 - smoothstep(0.0008, 0.003, c2));
+    float crack = 1.0 - smoothstep(0.006, 0.02 + aaY, min(c1, c2));
     diffuseColor.rgb *= 1.0 - 0.45 * crack * fine * some;
 
     // rubber: two wheel tracks that drift across the road with the racing line,

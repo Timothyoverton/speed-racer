@@ -56,11 +56,34 @@ const FS = /* glsl */ `
     // uWarm is 0 at night so the horizon stays the fog colour.
     col = mix(col, mix(col, uSun, 0.30), pow(1.0 - abs(d.y), 8.0) * uWarm);
     if (uStars > 0.0 && d.y > 0.0) {
-      vec3 cell = floor(d * 220.0);
-      float n = hash13(cell);
-      float tw = hash13(cell + 19.2);
-      float spark = smoothstep(0.972, 0.995, n) * (0.35 + 0.65 * tw);
-      col += vec3(0.82, 0.88, 1.0) * spark * smoothstep(0.0, 0.22, d.y);
+      // one star somewhere inside each cell of an octahedral grid: a point, not a
+      // square, and never smaller than the pixel that has to show it
+      vec2 oc = d.xz / (abs(d.x) + d.y + abs(d.z));
+      float px = length(fwidth(d)) * 0.75;
+      for (int lay = 0; lay < 2; lay++) {
+        float grid = lay == 0 ? 46.0 : 120.0;
+        vec2 g = oc * grid + float(lay) * 17.0;
+        vec2 id = floor(g);
+        float r0 = hash13(vec3(id, 1.0)), r1 = hash13(vec3(id, 2.0)), r2 = hash13(vec3(id, 3.0)), r3 = hash13(vec3(id, 4.0));
+        vec2 at = fract(g) - vec2(0.2 + 0.6 * r0, 0.2 + 0.6 * r1);
+        float dist = length(at) / grid * 1.4;
+        float mag = pow(r2, 9.0) * (lay == 0 ? 2.2 : 0.7) + 0.05;
+        float star = exp(-pow(dist / max(px, 0.0006), 2.0) * 1.6) * mag * step(0.45, r3);
+        col += mix(vec3(1.0, 0.82, 0.66), vec3(0.74, 0.85, 1.0), r1) * star * smoothstep(0.03, 0.4, d.y);
+      }
+      vec3 sd = normalize(uSunDir);
+      // thin cloud lit from below by the city
+      vec2 cp = d.xz / (d.y + 0.12) * 1.3;
+      float n1 = 0.0, am = 0.5;
+      for (int o = 0; o < 5; o++) {
+        vec2 ip = floor(cp), fp = fract(cp);
+        fp = fp * fp * (3.0 - 2.0 * fp);
+        n1 += am * mix(mix(hash13(vec3(ip, 9.0)), hash13(vec3(ip + vec2(1.0, 0.0), 9.0)), fp.x), mix(hash13(vec3(ip + vec2(0.0, 1.0), 9.0)), hash13(vec3(ip + 1.0, 9.0)), fp.x), fp.y);
+        cp = cp * 2.07 + 11.3;
+        am *= 0.5;
+      }
+      float cloud = smoothstep(0.46, 0.8, n1) * smoothstep(0.02, 0.22, d.y);
+      col = mix(col, uHorizon * 0.9 + uSun * pow(max(dot(d, sd), 0.0), 12.0) * 0.12, cloud * 0.8);
     }
     // Underwater: the surface seen from below, a lattice of moving light that
     // fades out toward the horizon.

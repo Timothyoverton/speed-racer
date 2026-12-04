@@ -46,6 +46,7 @@ function grow(preset, seed) {
   const leaves = new THREE.MeshStandardMaterial({
     map: lm.map,
     alphaTest: 0.4,
+    alphaToCoverage: true,
     side: THREE.DoubleSide,
     roughness: 0.75,
     metalness: 0,
@@ -144,7 +145,7 @@ const CARD = (() => {
 })()
 
 function cardMaterial(map) {
-  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, roughness: 0.9, metalness: 0, envMapIntensity: 1.1 })
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, alphaToCoverage: true, roughness: 0.9, metalness: 0, envMapIntensity: 1.1 })
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
