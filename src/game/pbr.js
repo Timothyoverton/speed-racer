@@ -55,7 +55,7 @@ export function pbrSet(name, source = 'polyhaven') {
 //           diffuseColor, and `float srRough` (a roughness multiplier) to write to
 //   pars, lit, uniforms - extra declarations, and GLSL run on `outgoingLight` last
 //   key   - names the `shade` variant for the shader cache
-export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3, tint = '#ffffff', gain = 1, normalScale = 1, roughness = 1, envMapIntensity = 1, attr = false, grey = 0, shade = '', pars = '', lit = '', uniforms = null, key = '', vertexColors = false } = {}) {
+export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3, tint = '#ffffff', gain = 1, normalScale = 1, roughness = 1, envMapIntensity = 1, attr = false, grey = 0, shade = '', pars = '', lit = '', uniforms = null, matte = false, key = '', vertexColors = false } = {}) {
   const s = pbrSet(name, source)
   const mat = new THREE.MeshStandardMaterial({
     map: s.map,
@@ -126,6 +126,8 @@ export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3,
   mat.onBeforeCompile = (shader) => {
     inner(shader)
     if (uniforms) Object.assign(shader.uniforms, uniforms)
+    // blades and grains shade each other: seen edge-on they don't turn into a mirror
+    if (matte) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3;\nmaterial.specularF90 = 0.06;')
     if (pars) shader.fragmentShader = shader.fragmentShader.replace('void main() {', pars + '\nvoid main() {')
     if (lit) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', lit + '\n#include <opaque_fragment>')
     if (!shade && !grey) return
@@ -141,6 +143,6 @@ export function scannedMaterial(name, { source, tile = 3, macro = 0, mean = 0.3,
       }`,
     )
   }
-  mat.customProgramCacheKey = () => `scanned:${name}:${k}:${macro}:${mean}:${attr}:${grey}:${key}`
+  mat.customProgramCacheKey = () => `scanned:${name}:${k}:${macro}:${mean}:${attr}:${grey}:${matte}:${key}`
   return mat
 }

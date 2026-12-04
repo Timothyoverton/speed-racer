@@ -52,6 +52,8 @@ function grow(preset, seed) {
     metalness: 0,
     envMapIntensity: 1.1,
   })
+  // the bush textures are photographed much darker than the tree ones
+  if (preset.startsWith('Bush')) leaves.color.setRGB(2.6, 2.5, 2.2)
   leafShading(leaves)
   // Leaves are flat cards: light them as if they were part of a rounded crown, and
   // darken the ones buried inside it, or the tree reads as scattered confetti.
@@ -64,7 +66,9 @@ function grow(preset, seed) {
     up.set(x, (y - height * 0.45) * 0.6 + height * 0.25, z).normalize()
     n.setXYZ(i, up.x, up.y, up.z)
     const out = Math.min(1, Math.hypot(x / half, (y / height - 0.55) * 1.6))
-    const k = 0.5 + 0.62 * out
+    // every spray catches the light a little differently
+    const spray = Math.sin(Math.floor(i / 4) * 12.9898 + seed) * 43758.5453
+    const k = (0.46 + 0.62 * out) * (0.72 + 0.56 * (spray - Math.floor(spray))) * (0.82 + 0.3 * Math.min(1, Math.max(0, y / height)))
     shade[i * 3] = shade[i * 3 + 1] = shade[i * 3 + 2] = k
   }
   lg.setAttribute('color', new THREE.BufferAttribute(shade, 3))

@@ -446,7 +446,7 @@ export function trackMaterials() {
       cache.concrete = scannedMaterial(sf.wall.set, sf.wall)
       cache.barrier = scannedMaterial(sf.wall.set, { ...sf.wall, ...night, attr: true, grey: 0.6, vertexColors: true, shade: wallShade(sf.road), key: 'barrier' })
     }
-    if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, sf.ground)
+    if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, { ...sf.ground, matte: true })
     if (sf.rock) cache.rock = scannedMaterial(sf.rock.set, sf.rock)
     if (sf.road) {
       cache.water = ripple(cache.water, { amp: 0.5, size: 0.45 })

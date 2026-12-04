@@ -13,7 +13,7 @@ const time = { value: 0 }
 const join = (parts) => mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))
 
 // Run `vertex` (edits `transformed`) and `color` (edits `diffuseColor`).
-function patch(m, key, { pars = '', vertex = '', tint = '', fpars = '', color = '' }) {
+function patch(m, key, { pars = '', vertex = '', tint = '', fpars = '', color = '', last = '' }) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = time
     s.vertexShader = s.vertexShader
@@ -23,6 +23,7 @@ function patch(m, key, { pars = '', vertex = '', tint = '', fpars = '', color = 
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${fpars}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
+      .replace('#include <opaque_fragment>', `${last}\n#include <opaque_fragment>`)
   }
   m.customProgramCacheKey = () => key
   return m
@@ -301,7 +302,13 @@ export default function Props({ lists, concrete }) {
       concrete,
       steel: std({ color: '#a9b0b8', roughness: 0.5, metalness: 0.45 }),
       seat: std({ color: '#2d5c9a', roughness: 0.55 }),
-      sheet: std({ envMapIntensity: 0.45, color: '#d3d8dc', roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }),
+      // the underside of a roof faces shade, not the sunlit grass the light probe has
+      sheet: patch(std({ color: '#d3d8dc', roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }), 'stand-sheet', {
+        last: `{
+          float down = smoothstep(0.2, 0.8, -inverseTransformDirection(normal, viewMatrix).y);
+          outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3, 0.5, 0.2))) * vec3(1.04, 1.0, 0.95) * 1.3, down);
+        }`,
+      }),
       fascia: std({ color: '#b8242e', roughness: 0.5 }),
       lens: std({ color: '#fffdf4', emissive: '#fff6da', emissiveIntensity: 0.7, roughness: 0.15 }),
       door: std({ color: '#7b858f', roughness: 0.6, metalness: 0.2 }),

@@ -1,15 +1,22 @@
 // Tyre smoke and skid marks. Both are fixed-size pools written straight from
 // the car telemetry each frame — no allocation, no React state.
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { carState } from '../game/carState.js'
 import { getState } from '../game/store.js'
 import { smokeMap } from '../game/textures.js'
+import { THEME } from '../game/themes.js'
+
+// what blows about here, and how bright unlit smoke may look after dark
+const DUST_COLOR = THEME.surfaces?.road?.dust || '#b39469'
+const SMOKE_COLOR = THEME.city ? '#5d564f' : '#aeb4bd'
 
 const SMOKE = 200
 const DUST = 260
-const MARKS = 420
+const MARKS = 900 // quads of rubber, shared by both rear wheels
+const MARK_STEP = 0.4 // metres between joins
+const MARK_W = 0.15 // half width
 const SLIP_ON = 0.16 // slip above this and the tyres start protesting
 const WHEEL_X = 0.94
 const WHEEL_Z = -1.38
@@ -66,7 +73,6 @@ function makePool(n, colour) {
 
 export default function Effects() {
   const points = useRef(null)
-  const marks = useRef(null)
   const cursor = useRef(0)
   const markCursor = useRef(0)
   const emitAcc = useRef(0)
@@ -91,7 +97,7 @@ export default function Effects() {
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uMap: { value: smokeMap() },
-        uColor: { value: new THREE.Color('#aeb4bd') },
+        uColor: { value: new THREE.Color(SMOKE_COLOR) },
       },
       vertexShader: SMOKE_VS,
       fragmentShader: SMOKE_FS,
@@ -102,34 +108,48 @@ export default function Effects() {
     return { geo, mat, pos, vel, size, alpha, life }
   }, [])
 
-  const dust = useMemo(() => makePool(DUST, '#b39469'), [])
+  const dust = useMemo(() => makePool(DUST, DUST_COLOR), [])
 
-  const markMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#0b0c10',
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -4,
-      }),
-    [],
-  )
-
-  const dummy = useMemo(() => {
-    const o = new THREE.Object3D()
-    o.rotation.order = 'YXZ'
-    return o
-  }, [])
-
-  // start with every skid mark collapsed to nothing
-  useLayoutEffect(() => {
-    const mesh = marks.current
-    if (!mesh) return
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0)
-    for (let i = 0; i < MARKS; i++) mesh.setMatrixAt(i, zero)
-    mesh.instanceMatrix.needsUpdate = true
+  // Rubber: strips of quads that share their joins, so nothing overlaps and a long
+  // slide is one even mark.
+  const rubber = useMemo(() => {
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MARKS * 12), 3))
+    // across (-1..1), metres along, strength
+    geo.setAttribute('aMark', new THREE.BufferAttribute(new Float32Array(MARKS * 12), 3))
+    const idx = new Uint16Array(MARKS * 6)
+    for (let q = 0; q < MARKS; q++) idx.set([0, 1, 2, 2, 1, 3].map((v) => v + q * 4), q * 6)
+    geo.setIndex(new THREE.BufferAttribute(idx, 1))
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6)
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec3 aMark;
+        varying vec3 vMark;
+        void main() {
+          vMark = aMark;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 vMark;
+        float h(float n) { return fract(sin(n * 127.1) * 43758.5); }
+        void main() {
+          float x = vMark.x * 6.0;
+          // tread ribs, and patches where the tyre skipped
+          float rib = mix(h(floor(x)), h(floor(x) + 1.0), smoothstep(0.2, 0.8, fract(x)));
+          float m = vMark.y * 1.3;
+          float skip = mix(h(floor(m)), h(floor(m) + 1.0), fract(m));
+          float a = vMark.z * smoothstep(1.0, 0.7, abs(vMark.x)) * (0.55 + 0.45 * rib) * (0.6 + 0.4 * skip);
+          gl_FragColor = vec4(vec3(0.006), a);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+    })
+    // where each wheel's strip has got to
+    const ends = [1, -1].map(() => ({ on: false, p: [0, 0, 0], l: [0, 0, 0], r: [0, 0, 0], run: 0, k: 0 }))
+    return { geo, mat, ends }
   }, [])
 
   useFrame((_, delta) => {
@@ -273,26 +293,45 @@ export default function Effects() {
         life[i] = 0.9 + Math.random() * 0.7
         alpha[i] = 0.3
       }
+    }
 
-      // --- lay rubber ------------------------------------------------------
-      const mesh = marks.current
-      if (mesh) {
-        for (const side of [1, -1]) {
-          const j = markCursor.current
-          markCursor.current = (markCursor.current + 1) % MARKS
-          dummy.position.set(
-            s.pos[0] + s.right[0] * side * WHEEL_X + s.fwd[0] * WHEEL_Z,
-            s.pos[1] + CONTACT_Y + 0.03,
-            s.pos[2] + s.right[2] * side * WHEEL_X + s.fwd[2] * WHEEL_Z,
-          )
-          dummy.rotation.set(-Math.PI / 2, Math.atan2(s.fwd[0], s.fwd[2]), 0)
-          const len = Math.max(0.6, s.speed * dt * 2.2)
-          dummy.scale.set(0.36, len, 1)
-          dummy.updateMatrix()
-          mesh.setMatrixAt(j, dummy.matrix)
-        }
-        mesh.instanceMatrix.needsUpdate = true
+    // --- lay rubber --------------------------------------------------------
+    for (let w = 0; w < 2; w++) {
+      const e = rubber.ends[w]
+      if (!slipping && !spinning) {
+        e.on = false
+        continue
       }
+      const side = w ? -1 : 1
+      const x = s.pos[0] + s.right[0] * side * WHEEL_X + s.fwd[0] * WHEEL_Z
+      const y = s.pos[1] + CONTACT_Y + 0.03 + ((s.right[1] || 0) * side * WHEEL_X + (s.fwd[1] || 0) * WHEEL_Z)
+      const z = s.pos[2] + s.right[2] * side * WHEEL_X + s.fwd[2] * WHEEL_Z
+      const dx = x - e.p[0], dz = z - e.p[2]
+      const d = Math.hypot(dx, dz)
+      if (e.on && d < MARK_STEP) continue
+      // across the way the wheel is travelling, not the way it points
+      const nx = e.on ? dz / d : s.right[0]
+      const nz = e.on ? -dx / d : s.right[2]
+      const l = [x + nx * MARK_W, y, z + nz * MARK_W]
+      const r = [x - nx * MARK_W, y, z - nz * MARK_W]
+      const k = Math.min(0.25 + Math.max(0, s.slip - SLIP_ON) * 1.6 + (spinning ? 0.3 : 0), 0.75)
+      // a jump this long is a respawn, not a slide
+      if (e.on && d < 6) {
+        const q = markCursor.current
+        markCursor.current = (q + 1) % MARKS
+        const pa = rubber.geo.attributes.position
+        const ma = rubber.geo.attributes.aMark
+        pa.array.set([...e.l, ...e.r, ...l, ...r], q * 12)
+        ma.array.set([1, e.run, e.k, -1, e.run, e.k, 1, e.run + d, k, -1, e.run + d, k], q * 12)
+        pa.needsUpdate = true
+        ma.needsUpdate = true
+        e.run += d
+        e.k = k
+      } else e.k = 0
+      e.on = true
+      e.p = [x, y, z]
+      e.l = l
+      e.r = r
     }
 
     const geo = points.current?.geometry
@@ -315,15 +354,7 @@ export default function Effects() {
         <primitive object={dust.mat} attach="material" />
       </points>
 
-      <instancedMesh
-        ref={marks}
-        args={[undefined, undefined, MARKS]}
-        frustumCulled={false}
-        renderOrder={2}
-      >
-        <planeGeometry args={[1, 1]} />
-        <primitive object={markMat} attach="material" />
-      </instancedMesh>
+      <mesh geometry={rubber.geo} material={rubber.mat} frustumCulled={false} renderOrder={2} />
     </group>
   )
 }

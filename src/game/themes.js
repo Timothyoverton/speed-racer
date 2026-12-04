@@ -113,7 +113,7 @@ export const THEMES = {
     surfaces: {
       road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#cdb98e' },
       wall: { set: 'concrete_wall_008', tile: 3 },
-      ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#fff4dc', envMapIntensity: 0.5 },
+      ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#ffe8bf', envMapIntensity: 0.5 },
     },
     ground: { kind: 'sand', color: '#d8c690' },
     // marram grass in clumps on the sand
@@ -123,7 +123,7 @@ export const THEMES = {
       boards: { every: 46, off: 12 },
       sea: { inner: 70, color: '#0d5b86', shallow: '#4fb9bd' },
       forest: {
-        count: 150,
+        count: 340,
         clear: 18,
         band: [16, 120],
         snow: 0,
@@ -132,7 +132,7 @@ export const THEMES = {
         bark: ['#8a6a42', '#a07c4e', '#6e5434', '#b89060', '#5c482c'],
       },
       scrub: {
-        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.4, keep: 0.5 },
+        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 2.1, keep: 0.6 },
         count: 220,
         clear: 10,
         minOff: 10,
@@ -187,7 +187,7 @@ export const THEMES = {
     scenery: {
       boards: { every: 46, off: 12 },
       scrub: {
-        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.3, keep: 0.5 },
+        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.8, keep: 0.6 },
         count: 200,
         clear: 9,
         minOff: 9,
@@ -272,7 +272,7 @@ export const THEMES = {
         },
       },
       scrub: {
-        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.2, keep: 0.5 },
+        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.7, keep: 0.5 },
         count: 180,
         clear: 12,
         minOff: 12,
@@ -330,7 +330,7 @@ export const THEMES = {
     exposure: 1.06,
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
-    terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
+    terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 190, scale: 210 },
     surfaces: {
       road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 8.5, grey: 0.85, normalScale: 1.2, dust: '#8a7a58' },
       wall: { set: 'concrete_wall_008', tile: 3 },
@@ -355,13 +355,13 @@ export const THEMES = {
         },
       },
       scrub: {
-        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.5, keep: 0.5 },
+        model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 2.2, keep: 0.6 },
         count: 140,
         clear: 10,
         minOff: 10,
         maxOff: 50,
         round: true,
-        palette: ['#3aaa4a', '#f0c400', '#2f8fd4', '#e05070', '#7dcb4a', '#ff8a3a'],
+        palette: ['#a9c077', '#c4c882', '#8fb068', '#d8cf8e', '#b4c98a'],
       },
       stands: { mode: 'track', count: 6 },
       flags: {
