@@ -42,7 +42,7 @@ export default function Hud() {
       if (rushRef.current) {
         // vignette + edge blur that closes in as the car gets quick
         const v = Math.min(Math.max((hud.speedKmh - 90) / 130, 0), 1)
-        rushRef.current.style.opacity = (v * 0.85 + hud.drift * 0.25).toFixed(3)
+        rushRef.current.style.opacity = (v * 0.34 + hud.drift * 0.12).toFixed(3)
       }
       if (hbRef.current) hbRef.current.classList.toggle('on', hud.handbrake)
       if (topRef.current) topRef.current.textContent = String(Math.round(hud.topSpeedKmh))

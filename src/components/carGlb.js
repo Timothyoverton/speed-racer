@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { carShine } from '../game/carShine.js'
 
 // The modelled cars (credits and licences in public/assets/CREDITS.md). Each is
 // fitted to the game's wheel radius and axle line, with the wheels hung on
@@ -96,11 +96,12 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
         // metallic paint under a clear coat, so the sky rolls over the panels
         c.color.copy(paint)
         c.map = null
-        c.metalness = 0.75
-        c.roughness = 0.34
+        c.metalness = 0.6
+        c.roughness = 0.38
         c.clearcoat = 1
         c.clearcoatRoughness = 0.04
         c.envMapIntensity = 1.25
+        carShine(c)
       } else if (pi > 0) {
         c.color.copy(paint).multiplyScalar(0.35)
         c.map = null
@@ -118,6 +119,7 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
         if (dark) c.color.set('#0c1116')
         c.roughness = 0.05
         c.metalness = 0
+        carShine(c)
       }
       if (starts(n, spec.brake) >= 0) {
         c.emissive.set('#ff1408')

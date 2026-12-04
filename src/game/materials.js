@@ -446,7 +446,17 @@ export function trackMaterials() {
       cache.concrete = scannedMaterial(sf.wall.set, sf.wall)
       cache.barrier = scannedMaterial(sf.wall.set, { ...sf.wall, ...night, attr: true, grey: 0.6, vertexColors: true, shade: wallShade(sf.road), key: 'barrier' })
     }
-    if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, { ...sf.ground, matte: true })
+    if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, {
+      ...sf.ground,
+      matte: true,
+      // a field is never one green: dry straw patches and lusher hollows
+      ...(THEME.ground.kind === 'grass' && {
+        key: 'meadow',
+        shade: `float dry = smoothstep(0.42, 0.75, srFbm(m * 0.016)) * 0.55 + smoothstep(0.5, 0.8, srFbm(m * 0.11 + 7.0)) * 0.3;
+          float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.95, 0.9, 1.0), gl * vec3(1.5, 1.12, 0.46), dry);`,
+      }),
+    })
     if (sf.rock) cache.rock = scannedMaterial(sf.rock.set, sf.rock)
     if (sf.road) {
       cache.water = ripple(cache.water, { amp: 0.5, size: 0.45 })

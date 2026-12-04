@@ -48,6 +48,8 @@ export const THEMES = {
     haze: { density: 1 / 1500, start: 40, sun: [0.18, 0.15, 0.1], max: 0.9 },
     exposure: 1.04,
     // contact shading where things meet the ground (PostFx.jsx)
+    // skyline the bodywork reflects (carShine.js)
+    shine: { line: 15, color: [0.045, 0.065, 0.028] },
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     ground: { kind: 'grass', color: '#ffffff' },
     // level for `flat` metres past the circuit, then rising (terrain.js)
@@ -56,7 +58,7 @@ export const THEMES = {
     surfaces: {
       road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#7d7358' },
       wall: { set: 'concrete_wall_008', tile: 3 },
-      ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, envMapIntensity: 0.5 },
+      ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, tint: '#e9d9c4', envMapIntensity: 0.5 },
     },
     // standing grass round the camera (Grass.jsx)
     tufts: { span: 84, count: 42000, height: 0.42, width: 1, root: '#2c3a14', tip: '#6f8a35', dry: '#a39a55' },
@@ -109,6 +111,8 @@ export const THEMES = {
     },
     haze: { density: 1 / 1900, start: 60, sun: [0.2, 0.18, 0.13], max: 0.9 },
     exposure: 1.05,
+    // skyline the bodywork reflects (carShine.js)
+    shine: { line: 5, color: [0.16, 0.16, 0.09] },
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     surfaces: {
       road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#cdb98e' },
@@ -172,6 +176,8 @@ export const THEMES = {
     },
     haze: { density: 1 / 1100, start: 30, sun: [0.9, 0.55, 0.25], max: 0.9 },
     exposure: 1.06,
+    // skyline the bodywork reflects (carShine.js)
+    shine: { line: 13, color: [0.42, 0.26, 0.15] },
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
@@ -179,7 +185,7 @@ export const THEMES = {
       rock: { set: 'rock_boulder_cracked', tile: 14, macro: 0.5, mean: 0.343, gain: 2.6 },
       road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#b98d5c' },
       wall: { set: 'concrete_wall_008', tile: 3 },
-      ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#f2c690', envMapIntensity: 0.5 },
+      ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#ffd9ac', gain: 1.25, envMapIntensity: 0.5 },
     },
     ground: { kind: 'sand', color: '#d2b074' },
     tufts: { span: 120, count: 20000, height: 0.6, width: 0.7, cover: 0.6, clump: 0.11, root: '#6b5530', tip: '#a88d4e', dry: '#c8a768' },
@@ -192,7 +198,7 @@ export const THEMES = {
         clear: 9,
         minOff: 9,
         maxOff: 80,
-        palette: ['#6d6a38', '#7d7444', '#5a5c30', '#8a7c48', '#4e542c', '#948456'],
+        palette: ['#cfcb93', '#c0bf90', '#b3b67f', '#dccf9b', '#a9b084'],
       },
       cacti: { count: 150, minOff: 8, maxOff: 60 },
       mesas: {
@@ -239,6 +245,8 @@ export const THEMES = {
     },
     haze: { density: 1 / 2100, start: 80, sun: [0.16, 0.15, 0.13], max: 0.88 },
     exposure: 1.05,
+    // skyline the bodywork reflects (carShine.js)
+    shine: { line: 16, color: [0.3, 0.32, 0.36] },
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
@@ -328,13 +336,15 @@ export const THEMES = {
     },
     haze: { density: 1 / 2600, start: 80, sun: [0.8, 0.46, 0.2], max: 0.88 },
     exposure: 1.06,
+    // skyline the bodywork reflects (carShine.js)
+    shine: { line: 9, color: [0.05, 0.065, 0.03] },
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 190, scale: 210 },
     surfaces: {
       road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 8.5, grey: 0.85, normalScale: 1.2, dust: '#8a7a58' },
       wall: { set: 'concrete_wall_008', tile: 3 },
-      ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, envMapIntensity: 0.5 },
+      ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, tint: '#e9d9c4', envMapIntensity: 0.5 },
     },
     ground: { kind: 'grass', color: '#d5eea8' },
     tufts: { span: 84, count: 42000, height: 0.42, width: 1, root: '#303c14', tip: '#7d9238', dry: '#b09c52' },
