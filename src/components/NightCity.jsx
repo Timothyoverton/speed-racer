@@ -91,6 +91,17 @@ function plan() {
     tower(x, z, w, d, 18 + rand() * 46 + near * (50 + rand() * 150), Math.round(rand() * 4) * 0.39)
     i++
   }
+  // lift housings, tanks and air handlers on the nearer roofs
+  const near = boxes.filter((b) => b.s[0] > 8 && Math.hypot(b.p[0] - cx, b.p[2] - cz) < R + 120)
+  for (const b of near) {
+    const top = b.p[1] + b.s[1] / 2
+    for (let k = 0; k < 5; k++) {
+      const u = (rand() - 0.5) * (b.s[0] - 5), v = (rand() - 0.5) * (b.s[2] - 5)
+      const s = [1.5 + rand() * 3, 1 + rand() * 2, 1.5 + rand() * 3]
+      boxes.push({ p: [b.p[0] + Math.cos(b.r[1]) * u + Math.sin(b.r[1]) * v, top + s[1] / 2, b.p[2] - Math.sin(b.r[1]) * u + Math.cos(b.r[1]) * v], r: b.r, s })
+      tints.push('#4a4e56')
+    }
+  }
   return { boxes, tints, beacons, signs }
 }
 
@@ -114,9 +125,9 @@ function facade() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (vRoof < 0.5 && vFace.z > 4.0) {
           // each building has its own bay width and window shape
-          float bay = 2.6 + 1.8 * fract(vSeed * 7.3);
+          float bay = 1.7 + 1.5 * fract(vSeed * 7.3);
           float ribbon = step(0.72, fract(vSeed * 3.7)); // some have unbroken window bands
-          vec2 g = vFace.xy / vec2(bay, 3.5);
+          vec2 g = vFace.xy / vec2(bay, 3.2);
           vec2 id = floor(g);
           vec2 f = fract(g);
           vec2 aa = fwidth(g) + 1e-4;
@@ -139,11 +150,16 @@ function facade() {
           room *= 0.75 + 0.5 * srNoise(vec2(f.x * 5.0 + id.x * 9.0, f.y * 3.0 + id.y * 5.0));
           room = mix(room, 0.8, blur);
           totalEmissiveRadiance += lamp * pane * on * room * (0.5 + 0.9 * tone) * 0.85;
-          diffuseColor.rgb *= 1.0 - 0.72 * pane;
+          // glazing bar
+          float bar = (1.0 - smoothstep(0.02, 0.03 + aa.x, abs(f.x - 0.5))) * (1.0 - blur);
+          on *= 1.0 - 0.8 * bar;
+          diffuseColor.rgb *= 1.0 - 0.72 * pane * (1.0 - bar);
           // floor slabs and rain streaks on the wall between
           diffuseColor.rgb *= 0.8 + 0.3 * srFbm(vFace.xy * vec2(0.6, 0.07));
           // street light climbing the first few storeys
-          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.66, 0.38) * 0.22 * exp(-vFace.y / 9.0);
+          totalEmissiveRadiance += diffuseColor.rgb * (vec3(1.0, 0.66, 0.38) * 0.3 * exp(-vFace.y / 14.0) + vec3(0.1, 0.085, 0.1));
+          // dark glass still mirrors the sky glow
+          totalEmissiveRadiance += vec3(0.02, 0.022, 0.035) * pane * (1.0 - on) * (0.4 + r);
           // shopfronts at street level
           float shop = step(vFace.y, 3.6) * step(0.4, fract(vSeed * 19.0)) * step(0.35, srHash(vec2(id.x, vSeed * 7.0)));
           totalEmissiveRadiance += mix(lamp, vec3(0.5, 0.9, 1.0), step(0.8, tone)) * shop * smoothstep(0.04, 0.1, f.x) * (1.0 - smoothstep(0.9, 0.96, f.x)) * 0.7;
@@ -231,11 +247,83 @@ function Headlights() {
   return <spotLight ref={light} color="#e8f0ff" intensity={260} distance={95} angle={0.5} penumbra={0.75} decay={1.7} />
 }
 
+// Streets far below the circuit: kerb-lit blocks with traffic moving along them.
+function streets() {
+  const m = new THREE.MeshStandardMaterial({ color: '#15171c', roughness: 0.9 })
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTime = clock
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vStreet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvStreet = (modelMatrix * vec4(position, 1.0)).xz;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      ${NOISE_GLSL}
+      uniform float uTime;
+      varying vec2 vStreet;
+      // along x: one street every 70 m, 14 m wide
+      vec3 street(vec2 p, float seed) {
+        float row = floor(p.y / 70.0);
+        float y = p.y - (row + 0.5) * 70.0;
+        float aa = fwidth(p.y) + fwidth(p.x) * 0.2 + 0.01;
+        float on = 1.0 - smoothstep(7.0, 7.0 + aa, abs(y));
+        vec3 c = vec3(0.0);
+        // lamps every 28 m on both kerbs, and the pools under them
+        vec2 l = vec2(mod(p.x, 28.0) - 14.0, abs(y) - 6.0);
+        c += vec3(1.0, 0.6, 0.28) * 0.55 * exp(-dot(l, l) / 60.0);
+        c += vec3(1.0, 0.72, 0.42) * 3.0 * exp(-dot(l, l) / (0.3 + aa * aa * 0.3)) / (1.0 + aa * aa * 0.6);
+        // cars: white toward, red away
+        for (int k = 0; k < 2; k++) {
+          float dir = k == 0 ? 1.0 : -1.0;
+          float lane = y - dir * 2.6;
+          float x = p.x - dir * uTime * (11.0 + 4.0 * srHash(vec2(row, seed + float(k))));
+          float cell = floor(x / 24.0);
+          float there = step(0.45, srHash(vec2(cell, row * 3.1 + seed + float(k) * 7.0)));
+          float dx = mod(x, 24.0) - 12.0;
+          vec2 q = vec2(dx * 0.5, abs(lane) - 0.6);
+          vec3 hue = k == 0 ? vec3(1.0, 0.95, 0.85) : vec3(1.0, 0.07, 0.03);
+          c += hue * there * (2.4 * exp(-dot(q, q) / (0.12 + aa * aa * 0.2)) / (1.0 + aa * aa * 0.5) + 0.35 * exp(-(dx * dx / 30.0 + lane * lane / 3.0)));
+        }
+        return c * max(on, 0.25);
+      }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // seen edge-on the streets run together: settle on their average
+        float edge = smoothstep(5.0, 26.0, max(fwidth(vStreet.x), fwidth(vStreet.y)));
+        totalEmissiveRadiance += mix(street(vStreet, 1.0) + street(vStreet.yx, 5.0), vec3(0.1, 0.06, 0.034), edge);
+        // the blocks between: roofs, yards and the odd lit doorway
+        vec2 lot = floor(vStreet / 17.5);
+        totalEmissiveRadiance += vec3(0.05, 0.04, 0.035) * (0.4 + srHash(lot)) * (0.5 + srNoise(vStreet * 0.2));`)
+  }
+  m.customProgramCacheKey = () => 'streets'
+  return m
+}
+
+const clock = { value: 0 }
+
+// Lamps over the road light the car as it passes under them.
+function Passing() {
+  const light = useRef(null)
+  useFrame((_, dt) => {
+    clock.value += Math.min(dt, 0.1)
+    const l = light.current
+    if (!l) return
+    const [x, y, z] = carState.pos
+    const f = carState.fwd
+    let best = 1e9, hit = null
+    for (const p of lamps) {
+      const d = (p.head[0] - x) ** 2 + (p.head[1] - y - 8) ** 2 + (p.head[2] - z) ** 2
+      if (d < best) { best = d; hit = p }
+    }
+    const pool = hit ? Math.exp(-best / 170) : 0
+    // between lamps the light comes from behind, along the road
+    l.position.set(x - f[0] * 3.2, y + 5.2, z - f[2] * 3.2)
+    l.intensity = 14 + 40 * pool
+  })
+  return <pointLight ref={light} color={CITY.lamp} distance={9} decay={1.2} />
+}
+
 export default function NightCity() {
   const { boxes, tints, beacons, signs } = useMemo(plan, [])
   const mats = useMemo(
     () => ({
       facade: facade(),
+      street: streets(),
       beacon: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.25, 0.2) }),
       steel: new THREE.MeshStandardMaterial({ color: '#4a505b', roughness: 0.55, metalness: 0.3 }),
       lens: new THREE.MeshBasicMaterial({ color: new THREE.Color(CITY.lamp).multiplyScalar(6) }),
@@ -265,6 +353,10 @@ export default function NightCity() {
       <Shapes items={lamp.items} geometry={lamp.body} material={mats.steel} castShadow />
       <Shapes items={lamp.items} geometry={lamp.lens} material={mats.lens} />
       <Headlights />
+      <Passing />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, GROUND_Y + 0.12, cz]} material={mats.street}>
+        <planeGeometry args={[4200, 4200]} />
+      </mesh>
     </group>
   )
 }

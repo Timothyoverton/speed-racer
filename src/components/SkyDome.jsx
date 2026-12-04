@@ -59,16 +59,18 @@ const FS = /* glsl */ `
       // one star somewhere inside each cell of an octahedral grid: a point, not a
       // square, and never smaller than the pixel that has to show it
       vec2 oc = d.xz / (abs(d.x) + d.y + abs(d.z));
-      float px = length(fwidth(d)) * 0.75;
       for (int lay = 0; lay < 2; lay++) {
         float grid = lay == 0 ? 46.0 : 120.0;
         vec2 g = oc * grid + float(lay) * 17.0;
         vec2 id = floor(g);
         float r0 = hash13(vec3(id, 1.0)), r1 = hash13(vec3(id, 2.0)), r2 = hash13(vec3(id, 3.0)), r3 = hash13(vec3(id, 4.0));
         vec2 at = fract(g) - vec2(0.2 + 0.6 * r0, 0.2 + 0.6 * r1);
-        float dist = length(at) / grid * 1.4;
-        float mag = pow(r2, 9.0) * (lay == 0 ? 2.2 : 0.7) + 0.05;
-        float star = exp(-pow(dist / max(px, 0.0006), 2.0) * 1.6) * mag * step(0.45, r3);
+        // offset in pixels, so a star is round wherever the grid is stretched
+        vec2 gx = dFdx(oc) * grid, gy = dFdy(oc) * grid;
+        float det = gx.x * gy.y - gx.y * gy.x;
+        vec2 off = vec2(at.x * gy.y - at.y * gy.x, at.y * gx.x - at.x * gx.y) / (abs(det) < 1e-9 ? 1e-9 : det);
+        float mag = pow(r2, 10.0) * (lay == 0 ? 1.6 : 0.5) + 0.04;
+        float star = exp(-dot(off, off) * 1.1) * mag * step(lay == 0 ? 0.55 : 0.7, r3);
         col += mix(vec3(1.0, 0.82, 0.66), vec3(0.74, 0.85, 1.0), r1) * star * smoothstep(0.03, 0.4, d.y);
       }
       vec3 sd = normalize(uSunDir);

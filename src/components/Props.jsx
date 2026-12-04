@@ -301,7 +301,7 @@ export default function Props({ lists, concrete }) {
       concrete,
       steel: std({ color: '#a9b0b8', roughness: 0.5, metalness: 0.45 }),
       seat: std({ color: '#2d5c9a', roughness: 0.55 }),
-      sheet: std({ color: '#d3d8dc', roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }),
+      sheet: std({ envMapIntensity: 0.45, color: '#d3d8dc', roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }),
       fascia: std({ color: '#b8242e', roughness: 0.5 }),
       lens: std({ color: '#fffdf4', emissive: '#fff6da', emissiveIntensity: 0.7, roughness: 0.15 }),
       door: std({ color: '#7b858f', roughness: 0.6, metalness: 0.2 }),

@@ -12,6 +12,8 @@ import Grass from './Grass.jsx'
 import { Cacti, Landforms, Palms } from './Nature.jsx'
 import { blocked, forwardAxis, lateralAxis, pick, rng } from '../game/scatter.js'
 import NightCity from './NightCity.jsx'
+import { ripple } from '../game/water.js'
+import Props, { STAND_DEPTH } from './Props.jsx'
 import { TRACK } from '../game/track.js'
 import { trackMaterials, UW, CAUSTIC_GLSL, causticMap, litUnderwater } from '../game/materials.js'
 import { THEME } from '../game/themes.js'
@@ -143,6 +145,7 @@ export default function Scenery() {
     const out = {
       treeSpots: [], palmSpots: [], cactusSpots: [],
       land: { mesa: [], hoodoo: [], mountain: [] },
+      built: { stands: [], masts: [], sheds: [], flags: [], boards: [], air: [] },
       trunks: [], trunkColors: [], posts: [], postColors: [], crowns: [], crownColors: [],
       scrub: [], scrubColors: [], hills: [], hillColors: [],
       rocks: [], rockColors: [], spires: [], spireColors: [],
@@ -700,6 +703,20 @@ export default function Scenery() {
       }
     }
 
+    // Nothing grows through a building: clear a circle round each one.
+    const clearings = []
+    const landAt = (x, z) => GROUND_Y + terrainHeight(x, z)
+    // `yaw` faces away from the road; y is where the front wall stands
+    const putStand = (x, y, z, yaw, len) => {
+      const dz = STAND_DEPTH / 2
+      let low = y
+      for (const u of [-0.5, 0, 0.5])
+        for (const v of [0, STAND_DEPTH]) low = Math.min(low, landAt(x + Math.cos(yaw) * u * len + Math.sin(yaw) * v, z - Math.sin(yaw) * u * len + Math.cos(yaw) * v))
+      out.built.stands.push({ p: [x, y, z], yaw, len, drop: y - low + 1 })
+      for (let u = -0.5; u <= 0.5; u += 0.125)
+        clearings.push([x + Math.cos(yaw) * u * len + Math.sin(yaw) * dz, z - Math.sin(yaw) * u * len + Math.cos(yaw) * dz, 11])
+    }
+
     if (spec.stands && spec.stands.mode === 'bounds') {
       const spots = [
         { x: cx, z: cz - R - 26, rot: 0 },
@@ -708,6 +725,12 @@ export default function Scenery() {
         { x: cx + R + 26, z: cz, rot: -Math.PI / 2 },
       ]
       for (const s of spots) {
+        if (REAL) {
+          let top = -Infinity
+          for (const u of [-35, 0, 35]) top = Math.max(top, landAt(s.x + Math.cos(s.rot) * u, s.z - Math.sin(s.rot) * u))
+          putStand(s.x, top + 0.1, s.z, s.rot + Math.PI, 72)
+          continue
+        }
         for (let step = 0; step < 6; step++) {
           const depth = 3.2
           const off = 2 + step * depth
@@ -774,6 +797,11 @@ export default function Scenery() {
           steps.push({ px, pz, h, depth })
         }
         if (!clear) return
+        if (REAL) {
+          const off = TRACK.roadWidth / 2 + 9
+          putStand(tile.pos[0] + lx * side * off, foot, tile.pos[2] + lz * side * off, Math.atan2(lx * side, lz * side), len)
+          return
+        }
         for (const step of steps) {
           const { px, pz, h, depth } = step
           const span = foot + h - gy
@@ -803,6 +831,12 @@ export default function Scenery() {
           x = cx + Math.cos(a) * dist
           z = cz + Math.sin(a) * dist
         }
+        if (REAL) {
+          // lamps toward the middle of the circuit
+          out.built.masts.push({ p: [x, landAt(x, z), z], r: [0, Math.atan2(cx - x, cz - z), 0], s: [1, 1, 1] })
+          clearings.push([x, z, 5])
+          continue
+        }
         put(out.metal, out.metalColors, { p: [x, gy + 15, z], r: [0, -a, 0], s: [1.0, 30, 1.0] }, pick(rand, ['#b7c0cc', '#c5ced8', '#aeb6c2', '#d0d6de']))
         out.floods.push({ p: [x, gy + 30.5, z], r: [0, -a, 0], s: [9, 3.4, 1.2] })
       }
@@ -815,6 +849,11 @@ export default function Scenery() {
         const d = 9 + rand() * 8
         if (blocked(x, z, Math.hypot(w, d) * 0.5 + 4)) return false
         const tint = pick(rand, spec.sheds.palette)
+        if (REAL) {
+          out.built.sheds.push({ p: [x, landAt(x, z) - 0.3, z], yaw, s: [d, h * 0.8, w], tint })
+          clearings.push([x, z, Math.hypot(w, d) / 2 + 3])
+          return
+        }
         put(out.solid, out.solidColors, { p: [x, gy + h / 2, z], r: [0, yaw, 0], s: [w, h, d] }, tint)
         // a darker bay door on the face toward the pad
         const [lx, lz] = lateralAxis(yaw)
@@ -834,6 +873,13 @@ export default function Scenery() {
         const top = footOf(tile) + poleH
         const span = top - gy
         put(out.metal, out.metalColors, { p: [x, gy + span / 2, z], r: [0, yaw, 0], s: [0.16, span, 0.16] }, '#f2f4f7')
+        if (REAL) {
+          out.metal.pop()
+          out.metalColors.pop()
+          const h = 1.3 + rand() * 0.3
+          out.built.flags.push({ p: [x, top, z], drop: span + 1, w: h * 1.7, h, tint: pick(rand, f.palette) })
+          return
+        }
         const bw = 2.0 + rand() * 1.6
         const bh = 1.05 + rand() * 0.45
         put(out.banners, out.bannerColors, {
@@ -855,6 +901,16 @@ export default function Scenery() {
       })
     }
 
+    if (spec.boards) {
+      const b = spec.boards
+      eachTile(b.every, b.off, 1, ({ x, z, yaw, side, tile }) => {
+        if (Math.abs(tile.pitch) > 0.2) return
+        // square to the traffic, turned a little in toward the road
+        out.built.boards.push({ p: [x, Math.max(footOf(tile), landAt(x, z) + 0.5) + 7.2, z], r: [0, yaw + Math.PI + side * 0.32, 0], s: [1, 1, 1] })
+        clearings.push([x, z, 8])
+      })
+    }
+
     if (spec.arches) {
       const a = spec.arches
       eachTile(a.every, a.off, 1, ({ x, z, yaw, tile }) => {
@@ -873,11 +929,21 @@ export default function Scenery() {
     if (spec.balloons) {
       const b = spec.balloons
       scatterBeside(b.count, b.minOff, b.maxOff, 4, (x, z, _yaw, tile) => {
+        if (REAL) {
+          const s = 13 + rand() * 4
+          out.built.air.push({ p: [x, footOf(tile) + 20 + rand() * 60, z], r: [0, rand() * 6, 0], s: [s, s, s], tint: pick(rand, b.palette) })
+          return
+        }
         const s = 2.4 + rand() * 2.4
         put(out.balloons, out.balloonColors, {
           p: [x, footOf(tile) + 12 + rand() * 22, z], r: [0, rand() * 3, 0], s: [s, s * (1.05 + rand() * 0.15), s],
         }, pick(rand, b.palette))
       })
+    }
+
+    if (clearings.length) {
+      const open = (t) => clearings.every(([x, z, r]) => (t.x - x) ** 2 + (t.z - z) ** 2 > r * r)
+      out.treeSpots = out.treeSpots.filter(open)
     }
 
     // --- seabed (fish pond) -----------------------------------------------------
@@ -1155,7 +1221,7 @@ export default function Scenery() {
       puff: new THREE.SphereGeometry(0.5, 10, 7),
       ball: new THREE.SphereGeometry(0.5, 8, 6),
       cyl: new THREE.CylinderGeometry(0.5, 0.55, 1, 6),
-      arch: new THREE.TorusGeometry(4.4, 0.72, 8, 18),
+      arch: REAL ? new THREE.TorusGeometry(4.4, 0.72, 20, 64) : new THREE.TorusGeometry(4.4, 0.72, 8, 18),
       // one-triangle leaf, wide at the root and pointed at the tip (kelp, seagrass)
       blade: (() => {
         const g = new THREE.BufferGeometry()
@@ -1234,13 +1300,10 @@ export default function Scenery() {
     rects.push({ x: cxm, z: z1 + big / 2, w: big * 2, d: big })
     rects.push({ x: x0 - big / 2, z: czm, w: big, d: big * 2 })
     rects.push({ x: x1 + big / 2, z: czm, w: big, d: big * 2 })
-    const out = rects.map((r) => ({ ...r, shallow: false, lift: 0 }))
-    // pale shallows along the shoreline
-    const sh = 60
-    out.push({ x: cxm, z: z0 - sh / 2, w: x1 - x0 + 2 * sh, d: sh, shallow: true, lift: 0.02 })
-    out.push({ x: cxm, z: z1 + sh / 2, w: x1 - x0 + 2 * sh, d: sh, shallow: true, lift: 0.02 })
-    out.push({ x: x0 - sh / 2, z: czm, w: sh, d: z1 - z0, shallow: true, lift: 0.02 })
-    out.push({ x: x1 + sh / 2, z: czm, w: sh, d: z1 - z0, shallow: true, lift: 0.02 })
+    // one colour out to the horizon; the shader runs it to turquoise at the shore
+    const shallow = new THREE.Color(spec.sea.shallow)
+    const material = ripple(new THREE.MeshStandardMaterial({ color: spec.sea.color, roughness: 0.13, metalness: 0, envMapIntensity: 0.9 }), { amp: 0.55, shore: { x0, x1, z0, z1, shallow: [shallow.r, shallow.g, shallow.b] } })
+    const out = { rects, material }
     return out
   }, [spec])
 
@@ -1277,17 +1340,13 @@ export default function Scenery() {
       {THEME.landforms && <Landforms lists={extra.land} />}
       {THEME.tufts && <Grass />}
       {THEME.city && <NightCity />}
+      {REAL && <Props lists={extra.built} concrete={mats.concrete} />}
 
       {sea && (
         <group position={[0, GROUND_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          {sea.map((r, i) => (
-            <mesh key={i} position={[r.x, -r.z, 0.04 + r.lift]}>
+          {sea.rects.map((r, i) => (
+            <mesh key={i} position={[r.x, -r.z, 0.04]} material={sea.material} receiveShadow>
               <planeGeometry args={[r.w, r.d]} />
-              <meshStandardMaterial
-                color={r.shallow ? spec.sea.shallow : spec.sea.color}
-                roughness={r.shallow ? 0.3 : 0.22}
-                metalness={r.shallow ? 0.05 : 0.15}
-              />
             </mesh>
           ))}
         </group>

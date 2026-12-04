@@ -67,6 +67,10 @@ export const mesa = (seed) =>
 export const hoodoo = (seed) =>
   carved([[-0.04, 0.5, 0.1], [0.07, 0.36, 0.2], [0.2, 0.27, 0.25], [0.42, 0.21, 0.25], [0.55, 0.24, 0.2], [0.68, 0.16, 0.25], [0.8, 0.145, 0.2], [0.83, 0.22, 0.2], [0.94, 0.21, 0.2], [0.99, 0.12, 0.1]], seed, { sides: 40, sub: 4, lobes: 0.22 })
 
+// A broken block of cliff filling the unit box centred on the origin.
+export const crag = (seed) =>
+  carved([[0, 0.6, 0.14], [0.2, 0.55, 0.2], [0.45, 0.53, 0.24], [0.6, 0.48, 0.26], [0.64, 0.44, 0.26], [0.86, 0.42, 0.28], [0.94, 0.33, 0.3], [1, 0.2, 0.2]], seed, { sides: 72, sub: 6, lobes: 0.2 }).translate(0, -0.5, 0)
+
 // A mountain: ridges branching off a summit, worn into gullies.
 export function mountain(seed, N = 84) {
   const g = new THREE.PlaneGeometry(1.5, 1.5, N, N)

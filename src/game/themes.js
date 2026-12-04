@@ -82,6 +82,7 @@ export const THEMES = {
       // no modelled clouds: the photographed sky has its own
       stands: { mode: 'bounds' },
       masts: { count: 8 },
+      boards: { every: 24, off: 12 },
       sheds: { count: 5, palette: ['#d5dbe3', '#c3cad4', '#e4e0d4', '#b7c3b8', '#cfd6df'] },
     },
   },
@@ -119,7 +120,8 @@ export const THEMES = {
     tufts: { span: 120, count: 26000, height: 0.75, width: 0.75, cover: 0.56, clump: 0.09, root: '#6e6a3a', tip: '#a3a35c', dry: '#c9b878' },
     landforms: ['rock_face_03', { tile: 40, mean: 0.158, gain: 2.2 }],
     scenery: {
-      sea: { inner: 70, color: '#2f93cc', shallow: '#78cfd6' },
+      boards: { every: 46, off: 12 },
+      sea: { inner: 70, color: '#0d5b86', shallow: '#4fb9bd' },
       forest: {
         count: 150,
         clear: 18,
@@ -183,6 +185,7 @@ export const THEMES = {
     tufts: { span: 120, count: 20000, height: 0.6, width: 0.7, cover: 0.6, clump: 0.11, root: '#6b5530', tip: '#a88d4e', dry: '#c8a768' },
     landforms: ['rock_boulder_cracked', { tile: 13, mean: 0.343, strata: ['#c08254', '#ad6b45', '#d19d6c', '#98583a', '#bd7a50', '#d8b088'] }],
     scenery: {
+      boards: { every: 46, off: 12 },
       scrub: {
         model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.3, keep: 0.5 },
         count: 200,
@@ -323,13 +326,13 @@ export const THEMES = {
       fill: '#ffd8b0',
       fillIntensity: 1.5,
     },
-    haze: { density: 1 / 1300, start: 40, sun: [0.85, 0.52, 0.26], max: 0.9 },
+    haze: { density: 1 / 2600, start: 80, sun: [0.8, 0.46, 0.2], max: 0.88 },
     exposure: 1.06,
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
     surfaces: {
-      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#8a7a58' },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 8.5, grey: 0.85, normalScale: 1.2, dust: '#8a7a58' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, envMapIntensity: 0.5 },
     },
@@ -338,7 +341,7 @@ export const THEMES = {
     scenery: {
       // half Test Pad's forest
       forest: {
-        woods: { count: 4500, reach: 1100, clear: 50 },
+        woods: { count: 11000, reach: 1100, clear: 50 },
         count: 310, clear: 30, reach: 300, snow: 0, palette: LEAF, bark: BARK,
         model: {
           species: [
@@ -366,20 +369,16 @@ export const THEMES = {
         off: 8,
         palette: ['#e23b4a', '#f0c400', '#2f9bff', '#23c07a', '#ff7a1a', '#c86bff', '#ffffff', '#14304a'],
       },
-      towers: {
-        every: 22,
-        off: 16,
-        palette: ['#ffe38a', '#9ad8ff', '#ffb0c4', '#ffffff', '#ffd0a0'],
-      },
+      boards: { every: 22, off: 13 },
       arches: {
         every: 28,
         off: 15,
         palette: ['#ff4d6d', '#ffd23a', '#3ec6ff', '#7dff6b', '#ff8a3d', '#c86bff'],
       },
       balloons: {
-        count: 36,
-        minOff: 12,
-        maxOff: 70,
+        count: 16,
+        minOff: 40,
+        maxOff: 260,
         palette: ['#ff5a6a', '#ffd23a', '#4ec3ff', '#b388ff', '#7dff6b', '#ff9a3c', '#ffffff'],
       },
     },

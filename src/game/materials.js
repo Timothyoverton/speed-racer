@@ -11,6 +11,7 @@ import {
   kerbMap,
   checkerMap, hazardMap, brickMap, waterfallMap, rockMap } from './textures.js'
 import { TRACK } from './track.js'
+import { ripple } from './water.js'
 import { NIGHT_LIT, NIGHT_PARS, WET_ROAD, nightUniforms } from './nightLight.js'
 import { THEME } from './themes.js'
 import { scannedMaterial } from './pbr.js'
@@ -447,6 +448,18 @@ export function trackMaterials() {
     }
     if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, sf.ground)
     if (sf.rock) cache.rock = scannedMaterial(sf.rock.set, sf.rock)
+    if (sf.road) {
+      cache.water = ripple(cache.water, { amp: 0.5, size: 0.45 })
+      cache.water.roughness = 0.16
+      cache.water.opacity = 0.8
+      if (THEME.city) {
+        // lit from under the surface, so the sharks show
+        cache.water.emissive.set('#0a7f9c')
+        cache.water.emissiveIntensity = 0.55
+        cache.poolTile.emissive.set('#1b6f86')
+        cache.poolTile.emissiveIntensity = 0.12
+      }
+    }
   }
   return cache
 }
@@ -455,6 +468,18 @@ export function trackMaterials() {
 // lands about three times brighter over a dark scene than it does when blended in
 // gamma space. The emissive is kept low so the curtain doesn't wash the view.
 export function gateMaterial(color) {
+  // a light curtain: strongest at the road and gone before head height
+  if (THEME.surfaces?.road) {
+    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, fog: false })
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGate;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGate = uv;')
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vGate;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= pow(1.0 - vGate.y, 5.0) + 0.5 * exp(-vGate.y * 60.0);')
+    }
+    m.defines = { USE_UV: '' }
+    return m
+  }
   return new THREE.MeshStandardMaterial({
     color,
     emissive: color,

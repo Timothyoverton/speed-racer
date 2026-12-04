@@ -240,11 +240,19 @@ function build(track) {
     // the water near the top, where you can see what you're jumping over.
     const rim = pl.pos[1] - 1.5
     const tankH = Math.max(rim - groundY, 4)
-    poolWall.push({
-      p: [pl.pos[0], rim - tankH / 2, pl.pos[2]],
-      r: [0, pl.yaw, 0],
-      s: [pw + 2.4, tankH, plen + 2.4],
-    })
+    const c = Math.cos(pl.yaw), s = Math.sin(pl.yaw)
+    const part = (x, z, sx, sz, top) =>
+      poolWall.push({
+        p: [pl.pos[0] + c * x + s * z, top - (top - rim + tankH) / 2, pl.pos[2] - s * x + c * z],
+        r: [0, pl.yaw, 0],
+        s: [sx, top - rim + tankH, sz],
+      })
+    // an open tank, so the water in it can be seen: floor, then four walls
+    part(0, 0, pw, plen, rim - Math.min(4, tankH - 0.5))
+    for (const e of [1, -1]) {
+      part((e * (pw + 1.2)) / 2, 0, 1.2, plen + 2.4, rim)
+      part(0, (e * (plen + 1.2)) / 2, pw, 1.2, rim)
+    }
     poolWater.push({ p: [pl.pos[0], rim - 0.9, pl.pos[2]], r: [0, pl.yaw, 0], s: [pw, 0.3, plen] })
   }
 
