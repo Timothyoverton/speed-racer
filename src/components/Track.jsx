@@ -8,6 +8,7 @@ import { TRACK } from '../game/track.js'
 import { VISUALS, GROUND_Y } from '../game/trackVisuals.js'
 import { trackMaterials, gateMaterial, sandRoadMaterial } from '../game/materials.js'
 import { THEME } from '../game/themes.js'
+import { ribbons } from '../game/ribbon.js'
 import { getState } from '../game/store.js'
 import { clearCheckpoint, allCheckpointsCleared } from '../game/progress.js'
 import { blip } from '../game/audio.js'
@@ -16,6 +17,8 @@ import { blip } from '../game/audio.js'
 // bommies for the wall blocks. Everything else is untouched; colliders are the
 // same either way.
 const SAND = THEME.road === 'sand'
+// Everywhere else the road, kerbs and barriers are swept meshes (ribbon.js).
+const SWEPT = !!THEME.surfaces?.road
 
 const RAIL_H = 0.6 // collider half-height; must stay in step with the visuals
 // The barrier only needs enough length to overlap its neighbour. It must NOT
@@ -167,13 +170,19 @@ export default function Track({ onFinish }) {
       </RigidBody>
 
       {/* --- visuals: a handful of instanced meshes for the whole circuit --- */}
-      <Boxes items={VISUALS.road} material={roadMat} receiveShadow />
-      <Boxes items={VISUALS.line} material={mats.line} />
-      <Boxes items={VISUALS.dash} material={mats.line} />
-      <Boxes items={VISUALS.kerb} material={mats.kerb} receiveShadow />
-      <Boxes items={VISUALS.wall} colors={VISUALS.wallColor} material={mats.concrete} castShadow receiveShadow />
-      <Boxes items={VISUALS.stripeR} colors={VISUALS.stripeRColor} material={mats.stripeR} />
-      <Boxes items={VISUALS.stripeL} colors={VISUALS.stripeLColor} material={mats.stripeL} />
+      {SWEPT ? (
+        <Swept mats={mats} />
+      ) : (
+        <>
+          <Boxes items={VISUALS.road} material={roadMat} receiveShadow />
+          <Boxes items={VISUALS.line} material={mats.line} />
+          <Boxes items={VISUALS.dash} material={mats.line} />
+          <Boxes items={VISUALS.kerb} material={mats.kerb} receiveShadow />
+          <Boxes items={VISUALS.wall} colors={VISUALS.wallColor} material={mats.concrete} castShadow receiveShadow />
+          <Boxes items={VISUALS.stripeR} colors={VISUALS.stripeRColor} material={mats.stripeR} />
+          <Boxes items={VISUALS.stripeL} colors={VISUALS.stripeLColor} material={mats.stripeL} />
+        </>
+      )}
       <Boxes items={VISUALS.post} material={mats.post} castShadow />
       <Boxes items={VISUALS.chevronL} material={mats.chevronL} castShadow />
       <Boxes items={VISUALS.chevronR} material={mats.chevronR} castShadow />
@@ -280,6 +289,19 @@ export default function Track({ onFinish }) {
         }}
       />
     </group>
+  )
+}
+
+// The road markings are painted by the road's own shader (surfaceShades.js).
+function Swept({ mats }) {
+  const g = useMemo(() => ribbons(), [])
+  return (
+    <>
+      <mesh geometry={g.road} material={mats.asphalt} receiveShadow frustumCulled={false} />
+      <mesh geometry={g.deck} material={mats.concrete} castShadow receiveShadow frustumCulled={false} />
+      <mesh geometry={g.kerb} material={mats.kerb} receiveShadow frustumCulled={false} />
+      <mesh geometry={g.barrier} material={mats.barrier} castShadow receiveShadow frustumCulled={false} />
+    </>
   )
 }
 

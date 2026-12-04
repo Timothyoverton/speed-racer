@@ -8,12 +8,17 @@ import Boxes, { Shapes } from './Boxes.jsx'
 import { BOUNDS, GROUND_Y } from '../game/trackVisuals.js'
 import { HAS_TERRAIN, terrainHeight } from '../game/terrain.js'
 import Trees from './Trees.jsx'
+import Grass from './Grass.jsx'
+import { Cacti, Landforms, Palms } from './Nature.jsx'
 import { sampleTrack } from '../game/trackQuery.js'
 import { TRACK } from '../game/track.js'
 import { trackMaterials, UW, CAUSTIC_GLSL, causticMap, litUnderwater } from '../game/materials.js'
 import { THEME } from '../game/themes.js'
 
 const CROWD = ['#d84a4a', '#3a6ec4', '#f2f4f8', '#e0b03a', '#2f9a5a', '#8a93a6', '#1c2430', '#e8e0d4', '#c46b2f']
+// The photo-lit themes get grown plants and carved rock; Fish Pond and the night
+// city keep the simple shapes their own looks are built on.
+const REAL = !!THEME.sky.photo
 const CLOUD_TINT = ['#ffffff', '#f7f9fc', '#eef3f8', '#fffdf8', '#e7eef6']
 const CONCRETE_TINT = ['#ffffff', '#f4f5f7', '#e8ebef', '#f7f4ef', '#eef1f4']
 
@@ -245,7 +250,8 @@ export default function Scenery() {
     const rand = rng(1337)
     const blocked = buildKeepOut()
     const out = {
-      treeSpots: [],
+      treeSpots: [], palmSpots: [], cactusSpots: [],
+      land: { mesa: [], hoodoo: [], mountain: [] },
       trunks: [], trunkColors: [], posts: [], postColors: [], crowns: [], crownColors: [],
       scrub: [], scrubColors: [], hills: [], hillColors: [],
       rocks: [], rockColors: [], spires: [], spireColors: [],
@@ -407,6 +413,11 @@ export default function Scenery() {
         const bark = pick(rand, f.bark)
         const tint = pick(rand, f.palette)
         const foot = footOf(tile)
+        if (f.palm && REAL) {
+          const s = 8 + rand() * 6.5
+          out.palmSpots.push({ p: [x, GROUND_Y - 0.1, z], yaw: rand() * 6.3, s: [s, s, s], v: (rand() * 64) | 0 })
+          return
+        }
         if (f.palm) {
           const trunkH = Math.max(h, foot - gy + h * 0.55)
           put(out.trunks, out.trunkColors, { p: [x, gy + trunkH * 0.5, z], r: [0, rand() * 3, 0], s: [0.42, trunkH, 0.42] }, bark)
@@ -466,6 +477,30 @@ export default function Scenery() {
       }
       if (f.band) scatterBeside(f.count, f.band[0], f.band[1], f.clear, placeTree)
       else scatterDisc(f.count, R + (f.reach || 320), f.clear, placeTree)
+
+      // Woods over the hills behind: thick in some places, open in others.
+      if (f.woods) {
+        const clump = (x, z) => Math.sin(x * 0.011 + Math.sin(z * 0.007) * 2) * Math.sin(z * 0.013 + Math.sin(x * 0.009) * 2) + 0.45 * Math.sin(x * 0.031 + z * 0.027)
+        const reach = R + f.woods.reach
+        for (let i = 0, tries = 0; i < f.woods.count && tries < f.woods.count * 12; tries++) {
+          const a = rand() * Math.PI * 2
+          const rad = Math.sqrt(rand()) * reach
+          const x = cx + Math.cos(a) * rad
+          const z = cz + Math.sin(a) * rad
+          if (clump(x, z) < 0.12 + (rand() - 0.5) * 0.5 || blocked(x, z, f.woods.clear)) continue
+          out.treeSpots.push({
+            x, z,
+            y: GROUND_Y + terrainHeight(x, z) - 0.4,
+            h: f.model.height[0] + rand() * (f.model.height[1] - f.model.height[0]),
+            girth: 0.95 + rand() * 0.45,
+            yaw: 0,
+            species: Math.floor(rand() * f.model.species.length),
+            lite: true,
+            tint: pick(rand, f.model.tints),
+          })
+          i++
+        }
+      }
     }
 
     if (spec.scrub) {
@@ -520,6 +555,11 @@ export default function Scenery() {
       const greens = ['#2c6b3c', '#3c7e48', '#1f5a30', '#4a8a50', '#245c34', '#5a9458']
       scatterBeside(c.count, c.minOff, c.maxOff, 4, (x, z, yaw) => {
         const h = 2.4 + rand() * 3.4
+        if (REAL) {
+          const s = h * 1.15
+          out.cactusSpots.push({ p: [x, GROUND_Y + terrainHeight(x, z), z], yaw: rand() * 6.3, s: [s, s, s], v: (rand() * 60) | 0 })
+          return
+        }
         const tint = pick(rand, greens)
         put(out.cacti, out.cactusColors, { p: [x, gy + h * 0.5, z], r: [0, yaw + rand(), 0], s: [0.85, h, 0.85] }, tint)
         const arms = rand() < 0.3 ? 1 : 2
@@ -545,6 +585,10 @@ export default function Scenery() {
         const reach = Math.hypot(w, d) * 0.5 * (m.skirt ? 1.3 : 1) + 6
         if (blocked(x, z, reach)) return false
         const yaw = rand() * Math.PI
+        if (REAL) {
+          out.land.mesa.push({ p: [x, GROUND_Y + terrainHeight(x, z) - 0.3, z], yaw, s: [w, h * 1.15, d], v: (rand() * 60) | 0 })
+          return
+        }
         const body = pick(rand, m.palette)
         put(out.rocks, out.rockColors, { p: [x, gy + h * 0.32, z], r: [0, yaw, 0], s: [w, h, d] }, body)
         put(out.rocks, out.rockColors, {
@@ -558,12 +602,30 @@ export default function Scenery() {
       })
     }
 
+    // big tablelands along the skyline
+    if (spec.mesas?.far) {
+      const m = spec.mesas.far
+      for (let i = 0; i < m.count; i++) {
+        const a = ((i + rand() * 0.8) / m.count) * Math.PI * 2
+        const rad = R + m.min + rand() * m.span
+        const x = cx + Math.cos(a) * rad
+        const z = cz + Math.sin(a) * rad
+        const w = 130 + rand() * 260
+        out.land.mesa.push({ p: [x, GROUND_Y + terrainHeight(x, z) - 8, z], yaw: rand() * 6.3, s: [w, 45 + rand() * 75, w * (0.5 + rand() * 0.5)], v: (rand() * 60) | 0 })
+      }
+    }
+
     if (spec.spires) {
       const s = spec.spires
       scatterBeside(s.count, s.minOff, s.maxOff, 8, (x, z, yaw, _tile, side) => {
         const w = 4 + rand() * 8
         const h = 14 + rand() * 28
         if (blocked(x, z, w * 0.5 + 4)) return false
+        if (REAL) {
+          const k = h * 0.62
+          out.land.hoodoo.push({ p: [x, GROUND_Y + terrainHeight(x, z) - 0.2, z], yaw: rand() * 6.3, s: [w * 1.1, k, w * (0.9 + rand() * 0.4)], v: (rand() * 60) | 0 })
+          return
+        }
         const tint = pick(rand, s.palette)
         put(out.spires, out.spireColors, {
           p: [x, gy + h * 0.35, z], r: [0, rand() * 3, 0], s: [w, h, w * (0.7 + rand() * 0.4)],
@@ -593,6 +655,10 @@ export default function Scenery() {
         const sy = sz * (0.42 + rand() * 0.3)
         if (blocked(x, z, sz * 0.5 + 8)) return false
         const yaw = rand() * 6
+        if (REAL) {
+          out.land.mountain.push({ p: [x, GROUND_Y + terrainHeight(x, z), z], yaw, s: [sz * 0.74, sy * 1.05, sz * 0.74], v: (rand() * 60) | 0 })
+          return
+        }
         put(out.spires, out.spireColors, { p: [x, gy + sy * 0.45, z], r: [0, yaw, 0], s: [sz, sy, sz] }, pick(rand, p.rock))
         putCap(x, gy + sy * 0.45, z, sz, sy, yaw, pick(rand, p.snow))
       })
@@ -609,6 +675,11 @@ export default function Scenery() {
           const z = cz + Math.sin(a) * rad
           if (blocked(x, z, sz * 0.5 + 10)) continue
           const yaw = rand() * 6
+          if (REAL) {
+            out.land.mountain.push({ p: [x, GROUND_Y + terrainHeight(x, z) - 2, z], yaw, s: [sz * 0.95, sy * 0.92, sz * 0.9], v: (rand() * 60) | 0 })
+            i++
+            continue
+          }
           put(out.spires, out.spireColors, { p: [x, gy + sy * 0.45, z], r: [0, yaw, 0], s: [sz, sy, sz * 0.9] }, pick(rand, ring.rock))
           putCap(x, gy + sy * 0.45, z, sz, sy, yaw, pick(rand, ring.snow))
           i++
@@ -638,6 +709,11 @@ export default function Scenery() {
           // keep the same sequence. Fish Pond uses it to put peaks up in the haze.
           const sy = sz * (ring.h0 + rand() * ring.h1) + (ring.lift || 0)
           const szZ = ring.size ? sz * (0.75 + rand() * 0.4) : sz
+          if (REAL) {
+            out.land.mountain.push({ p: [x, GROUND_Y - 3, z], yaw, s: [sz, sy * 1.1, szZ], v: (rand() * 60) | 0 })
+            i++
+            continue
+          }
           put(out.hills, out.hillColors, {
             p: [x, gy - ring.sink, z],
             r: [0, yaw, 0],
@@ -1395,6 +1471,10 @@ export default function Scenery() {
         </mesh>
       )}
       {extra.treeSpots.length > 0 && <Trees spots={extra.treeSpots} species={flora} />}
+      {extra.palmSpots.length > 0 && <Palms spots={extra.palmSpots} />}
+      {extra.cactusSpots.length > 0 && <Cacti spots={extra.cactusSpots} />}
+      {THEME.landforms && <Landforms lists={extra.land} />}
+      {THEME.tufts && <Grass />}
 
       {sea && (
         <group position={[0, GROUND_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>

@@ -1,8 +1,9 @@
 import { Suspense, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
-import { Environment, Lightformer, PerformanceMonitor, AdaptiveDpr } from '@react-three/drei'
+import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
+import '../game/haze.js'
 import Race from './Race.jsx'
 import Scenery from './Scenery.jsx'
 import FishSchool from './FishSchool.jsx'
@@ -58,10 +59,9 @@ function SunFollow({ lightRef }) {
 export default function Scene() {
   const runId = useRunId()
   const sun = useRef(null)
-  // pixel-ratio ceiling, dropped automatically when the frame rate sags (two
-  // game instances on one GPU, a weak phone, a heavy launch). 1.5 is the normal
-  // cap — a retina panel at full dpr renders ~1.8x the pixels for no visible
-  // gain on this low-poly art.
+  // pixel-ratio ceiling: 1.5, falling to 1 if the frame rate sags. Never below 1 —
+  // a stall while the track loads used to leave the whole race at 0.75 scale,
+  // pixel-doubled, and nothing else in the picture survives that.
   const [dprMax, setDprMax] = useState(1.5)
 
   return (
@@ -83,10 +83,9 @@ export default function Scene() {
         onDecline={() => setDprMax(1)}
         onIncline={() => setDprMax(1.5)}
         flipflops={3}
-        onFallback={() => setDprMax(0.75)}
+        onFallback={() => setDprMax(1)}
       />
       <PerfProbe />
-      <AdaptiveDpr pixelated />
       <color attach="background" args={[HAZE || displayColor(THEME.sky.horizon, THEME, true)]} />
       {/* Haze tinted to this track's horizon, so distance reads as depth.
           The colour is the sky horizon (themes.js keeps them as one string):

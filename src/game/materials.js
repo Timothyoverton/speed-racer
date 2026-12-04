@@ -13,6 +13,7 @@ import {
 import { TRACK } from './track.js'
 import { THEME } from './themes.js'
 import { scannedMaterial } from './pbr.js'
+import { roadShade, kerbShade, wallShade } from './surfaceShades.js'
 
 // Fish Pond's water: one clock every shader there reads (set once a frame by
 // Underwater.jsx), and the caustic net the sand and the surface glow share.
@@ -432,10 +433,15 @@ export function trackMaterials() {
   const sf = THEME.surfaces
   if (sf) {
     if (sf.road) {
-      cache.asphalt = scannedMaterial(sf.road.set, sf.road)
-      cache.rampTop = cache.asphalt
+      cache.rampTop = scannedMaterial(sf.road.set, sf.road)
+      // the swept road, kerbs and barriers (ribbon.js) carry uvs in metres
+      cache.asphalt = scannedMaterial(sf.road.set, { ...sf.road, attr: true, shade: roadShade(TRACK, sf.road), key: 'road' })
+      cache.kerb = scannedMaterial(sf.wall.set, { tile: 2, attr: true, normalScale: 0.6, shade: kerbShade(sf.road), key: 'kerb' })
     }
-    if (sf.wall) cache.concrete = scannedMaterial(sf.wall.set, sf.wall)
+    if (sf.wall) {
+      cache.concrete = scannedMaterial(sf.wall.set, sf.wall)
+      cache.barrier = scannedMaterial(sf.wall.set, { ...sf.wall, attr: true, grey: 0.6, vertexColors: true, shade: wallShade(sf.road), key: 'barrier' })
+    }
     if (sf.ground) cache.grass = scannedMaterial(sf.ground.set, sf.ground)
     if (sf.rock) cache.rock = scannedMaterial(sf.rock.set, sf.rock)
   }

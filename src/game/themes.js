@@ -26,7 +26,8 @@ export const THEMES = {
         horizon: [0.442, 0.475, 0.576],
         yaw: -1.594,
         gain: 1,
-        envIntensity: 1,
+        envIntensity: 1.1,
+        bounce: '#56702f',
       },
     },
     // dir is photo.sunDir turned by photo.yaw, so shadows fall away from the sun you see
@@ -44,20 +45,24 @@ export const THEMES = {
       fill: '#cfe2ff',
       fillIntensity: 1.4,
     },
+    haze: { density: 1 / 1500, start: 40, sun: [0.18, 0.15, 0.1], max: 0.9 },
     exposure: 1.04,
     // contact shading where things meet the ground (PostFx.jsx)
-    grade: { ao: { radius: 2.2, intensity: 2.4 } },
+    grade: { ao: { radius: 1.6, intensity: 1.1 } },
     ground: { kind: 'grass', color: '#ffffff' },
     // level for `flat` metres past the circuit, then rising (terrain.js)
     terrain: { flat: 75, rise: 320, lift: 5, roll: 34, hills: 120, scale: 210 },
     // scanned surfaces (pbr.js): tile is metres per repeat
     surfaces: {
-      road: { set: 'asphalt_track', tile: 5, macro: 0.45, mean: 0.015, gain: 4, normalScale: 1.2 },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#7d7358' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, envMapIntensity: 0.5 },
     },
+    // standing grass round the camera (Grass.jsx)
+    tufts: { span: 84, count: 42000, height: 0.42, width: 1, root: '#2c3a14', tip: '#6f8a35', dry: '#a39a55' },
     scenery: {
       forest: {
+        woods: { count: 5000, reach: 760, clear: 45 },
         count: 620, clear: 26, reach: 300, snow: 0, palette: LEAF, bark: BARK,
         // grown by ez-tree and instanced (Trees.jsx). Trees within fullWithin
         // metres of the road get the detailed model.
@@ -85,7 +90,7 @@ export const THEMES = {
   // wind-bent palms instead of a forest.
   'long-ribbon-1': {
     sky: { zenith: '#3e8fe2', horizon: '#d4eef8', sun: '#fff6dc', warm: 0.35, glow: 1, stars: 0,
-      photo: { env: 'sky/kloofendal_1k.hdr', map: 'sky/kloofendal_sky_4k.jpg', sunDir: [0.554, 0.742, 0.377], horizon: [0.442, 0.475, 0.576], yaw: -1.348, gain: 1, envIntensity: 1 },
+      photo: { env: 'sky/kloofendal_1k.hdr', map: 'sky/kloofendal_sky_4k.jpg', sunDir: [0.554, 0.742, 0.377], horizon: [0.442, 0.475, 0.576], yaw: -1.348, gain: 1, envIntensity: 1.1, bounce: '#c9b891' },
     },
     sun: { dir: [-0.245, 0.742, 0.624], color: '#fff8ec', intensity: 3.2, disc: '#fffdf4', discSize: 12 },
     fog: { color: '#d4eef8', near: 780, far: 2400 },
@@ -101,14 +106,18 @@ export const THEMES = {
       fill: '#d7eeff',
       fillIntensity: 1.6,
     },
+    haze: { density: 1 / 1900, start: 60, sun: [0.2, 0.18, 0.13], max: 0.9 },
     exposure: 1.05,
-    grade: { ao: { radius: 2.2, intensity: 2.4 } },
+    grade: { ao: { radius: 1.6, intensity: 1.1 } },
     surfaces: {
-      road: { set: 'asphalt_track', tile: 5, macro: 0.45, mean: 0.015, gain: 4, normalScale: 1.2 },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#cdb98e' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#fff4dc', envMapIntensity: 0.5 },
     },
     ground: { kind: 'sand', color: '#d8c690' },
+    // marram grass in clumps on the sand
+    tufts: { span: 120, count: 26000, height: 0.75, width: 0.75, cover: 0.56, clump: 0.09, root: '#6e6a3a', tip: '#a3a35c', dry: '#c9b878' },
+    landforms: ['rock_face_03', { tile: 40, mean: 0.158, gain: 2.2 }],
     scenery: {
       sea: { inner: 70, color: '#2f93cc', shallow: '#78cfd6' },
       forest: {
@@ -143,7 +152,7 @@ export const THEMES = {
   // Qiddiya: sandstone, a low golden sun, and a dry haze that eats the mesas.
   'qiddiya-rush-2': {
     sky: { zenith: '#3d6fbe', horizon: '#e4c49a', sun: '#ffb15a', warm: 0.7, glow: 1, stars: 0,
-      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.86, 0.842, 0.774], yaw: 3.272, gain: 1.7, envIntensity: 1.4 },
+      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.62, 0.5, 0.385], yaw: 3.272, gain: 1.15, envIntensity: 1.25, blend: 0.16, bounce: '#b08050' },
     },
     sun: { dir: [0.829, 0.327, 0.453], color: '#ffc27a', intensity: 3.4, disc: '#ffe0a8', discSize: 15 },
     fog: { color: '#e4c49a', near: 280, far: 1500 },
@@ -159,17 +168,20 @@ export const THEMES = {
       fill: '#f0d2a4',
       fillIntensity: 1.3,
     },
+    haze: { density: 1 / 1100, start: 30, sun: [0.9, 0.55, 0.25], max: 0.9 },
     exposure: 1.06,
-    grade: { ao: { radius: 2.2, intensity: 2.4 } },
+    grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
     surfaces: {
       rock: { set: 'rock_boulder_cracked', tile: 14, macro: 0.5, mean: 0.343, gain: 2.6 },
-      road: { set: 'asphalt_track', tile: 5, macro: 0.45, mean: 0.015, gain: 4, normalScale: 1.2 },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#b98d5c' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#f2c690', envMapIntensity: 0.5 },
     },
     ground: { kind: 'sand', color: '#d2b074' },
+    tufts: { span: 120, count: 20000, height: 0.6, width: 0.7, cover: 0.6, clump: 0.11, root: '#6b5530', tip: '#a88d4e', dry: '#c8a768' },
+    landforms: ['rock_boulder_cracked', { tile: 13, mean: 0.343, strata: ['#c08254', '#ad6b45', '#d19d6c', '#98583a', '#bd7a50', '#d8b088'] }],
     scenery: {
       scrub: {
         model: { species: [{ preset: 'Bush 1', seed: 31 }, { preset: 'Bush 2', seed: 67 }, { preset: 'Bush 3', seed: 5 }], height: 1.3, keep: 0.5 },
@@ -184,6 +196,7 @@ export const THEMES = {
         count: 34,
         minOff: 36,
         maxOff: 260,
+        far: { count: 22, min: 320, span: 520 },
         palette: ['#c4885a', '#a86c44', '#d4a06e', '#8d5a38', '#b07848', '#e0b484', '#7a4e34'],
         caps: ['#e4c8a0', '#c9a078', '#f0d8b4', '#b88860', '#d8b890'],
       },
@@ -205,7 +218,7 @@ export const THEMES = {
   // High alpine. Cool, bright, thin haze so the peaks stay readable a long way out.
   'freefall-3': {
     sky: { zenith: '#79b4f0', horizon: '#d7e6f4', sun: '#f7fbff', warm: 0.15, glow: 1, stars: 0,
-      photo: { env: 'sky/kloofendal_1k.hdr', map: 'sky/kloofendal_sky_4k.jpg', sunDir: [0.554, 0.742, 0.377], horizon: [0.442, 0.475, 0.576], yaw: -1.508, gain: 1, envIntensity: 1 },
+      photo: { env: 'sky/kloofendal_1k.hdr', map: 'sky/kloofendal_sky_4k.jpg', sunDir: [0.554, 0.742, 0.377], horizon: [0.442, 0.475, 0.576], yaw: -1.508, gain: 1, envIntensity: 1.1, bounce: '#cdd6e0' },
     },
     sun: { dir: [-0.342, 0.742, 0.576], color: '#f4f8ff', intensity: 3.0, disc: '#ffffff', discSize: 12 },
     fog: { color: '#d7e6f4', near: 880, far: 2400 },
@@ -221,19 +234,22 @@ export const THEMES = {
       fill: '#e4f0ff',
       fillIntensity: 1.7,
     },
+    haze: { density: 1 / 2100, start: 80, sun: [0.16, 0.15, 0.13], max: 0.88 },
     exposure: 1.05,
-    grade: { ao: { radius: 2.2, intensity: 2.4 } },
+    grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
     surfaces: {
       rock: { set: 'rock_face_03', tile: 16, macro: 0.5, mean: 0.158, gain: 5.5 },
-      road: { set: 'asphalt_track', tile: 5, macro: 0.45, mean: 0.015, gain: 4, normalScale: 1.2 },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#c4cbd4' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'snow_02', tile: 6, macro: 0.5, mean: 0.386, envMapIntensity: 0.6 },
     },
     ground: { kind: 'snow', color: '#e3ebf3' },
+    landforms: ['rock_face_03', { tile: 34, mean: 0.158, gain: 1.6, grey: 0.5, snow: { from: 0.66, color: '#e6edf5' } }],
     scenery: {
       forest: {
+        woods: { count: 2500, reach: 700, clear: 45 },
         count: 425,
         clear: 18,
         band: [16, 110],
@@ -291,7 +307,7 @@ export const THEMES = {
   // Theme park at the end of the afternoon: banners, towers, inflatable arches.
   'stunt-park-4': {
     sky: { zenith: '#3d6ed2', horizon: '#f0c7a4', sun: '#ffb060', warm: 1, glow: 1, stars: 0,
-      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.86, 0.842, 0.774], yaw: 1.475, gain: 1.7, envIntensity: 1.4 },
+      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.6, 0.5, 0.42], yaw: 1.475, gain: 1.15, envIntensity: 1.25, blend: 0.16, bounce: '#5f6a30' },
     },
     sun: { dir: [-0.628, 0.327, 0.706], color: '#ffd0a0', intensity: 3.4, disc: '#ffe6c0', discSize: 14 },
     fog: { color: '#f0c7a4', near: 520, far: 2000 },
@@ -307,19 +323,22 @@ export const THEMES = {
       fill: '#ffd8b0',
       fillIntensity: 1.5,
     },
+    haze: { density: 1 / 1300, start: 40, sun: [0.85, 0.52, 0.26], max: 0.9 },
     exposure: 1.06,
-    grade: { ao: { radius: 2.2, intensity: 2.4 } },
+    grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
     surfaces: {
-      road: { set: 'asphalt_track', tile: 5, macro: 0.45, mean: 0.015, gain: 4, normalScale: 1.2 },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#8a7a58' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, envMapIntensity: 0.5 },
     },
     ground: { kind: 'grass', color: '#d5eea8' },
+    tufts: { span: 84, count: 42000, height: 0.42, width: 1, root: '#303c14', tip: '#7d9238', dry: '#b09c52' },
     scenery: {
       // half Test Pad's forest
       forest: {
+        woods: { count: 2500, reach: 760, clear: 50 },
         count: 310, clear: 30, reach: 300, snow: 0, palette: LEAF, bark: BARK,
         model: {
           species: [
@@ -385,9 +404,9 @@ export const THEMES = {
       fillIntensity: 0.35,
     },
     exposure: 1.12,
-    grade: { ao: { radius: 2.2, intensity: 2.4 } },
+    grade: { ao: { radius: 1.6, intensity: 1.1 } },
     surfaces: {
-      road: { set: 'asphalt_track', tile: 5, macro: 0.45, mean: 0.015, gain: 4, normalScale: 1.2 },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#4a4c52' },
       wall: { set: 'concrete_wall_008', tile: 3 },
     },
     ground: { kind: 'night', color: '#2a3142' },

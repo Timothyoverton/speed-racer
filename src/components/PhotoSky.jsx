@@ -12,6 +12,7 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { THEME } from '../game/themes.js'
+import { HAZE_GLSL } from '../game/haze.js'
 
 const asset = (p) => import.meta.env.BASE_URL + 'assets/' + p
 const UP = new THREE.Vector3(0, 1, 0)
@@ -40,7 +41,10 @@ const FS = /* glsl */ `
   uniform float uYaw;
   uniform float uGain;
   uniform vec3 uHorizon;
+  uniform float uBlend;
   varying vec3 vDir;
+  ${HAZE_GLSL}
+  float max3(vec3 v) { return max(v.r, max(v.g, v.b)); }
   void main() {
     vec3 d = normalize(vDir);
     float c = cos(uYaw), s = sin(uYaw);
@@ -48,11 +52,31 @@ const FS = /* glsl */ `
     vec3 q = vec3(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
     float u = atan(q.z, q.x) * 0.15915494 + 0.5;
     float v = clamp(asin(clamp(q.y, -1.0, 1.0)) * 0.63661977, 0.004, 1.0);
-    vec3 enc = texture2D(uMap, vec2(u, v)).rgb;
+    // The 8-bit panorama shows its compression blocks in plain blue sky. Average
+    // each pixel with the neighbours that nearly match it: that melts the blocks
+    // and leaves every cloud edge where it was.
+    vec2 px = 1.0 / vec2(textureSize(uMap, 0));
+    vec3 here = textureLod(uMap, vec2(u, v), 0.0).rgb;
+    vec3 mid = textureLod(uMap, vec2(u, v), 1.0).rgb;
+    vec3 sum = here;
+    float wsum = 1.0;
+    float turn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+    for (int i = 0; i < 14; i++) {
+      float a = turn + float(i) * 2.39996;
+      float r = 2.0 + 17.0 * sqrt((float(i) + 0.5) / 14.0);
+      vec3 t = textureLod(uMap, vec2(u, v) + vec2(cos(a), sin(a)) * r * px, 1.0).rgb;
+      float diff = max3(abs(t - mid)) / 0.022;
+      float w = exp(-diff * diff);
+      sum += t * w;
+      wsum += w;
+    }
+    vec3 enc = sum / wsum;
     vec3 col = pow(enc, vec3(2.2)) * 8.0 * uGain;
     // the last degrees above the horizon, and everything below it, settle into
     // the haze colour so distant ground has something to fade to
-    col = mix(uHorizon, col, smoothstep(-0.01, 0.07, d.y));
+    col = mix(hazeColor(uHorizon, d), col, smoothstep(0.0, uBlend, d.y));
+    // half a step of noise so the long gradients don't band
+    col *= 1.0 + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;
     gl_FragColor = vec4(col, 1.0);
   }
 `
@@ -70,6 +94,36 @@ export default function PhotoSky() {
       const d = env.image.data
       const cap = photo.envClamp ?? 24
       for (let i = 0; i < d.length; i++) if (d[i] > cap) d[i] = cap
+      // The panorama is all sky, above and below. Put this track's own ground in
+      // the lower half, as bright as that ground is with the sun and sky on it:
+      // it is the light that reaches walls, tree trunks and the car's flanks.
+      if (photo.bounce) {
+        const { width: w, height: h } = env.image
+        const sky = [0, 0, 0]
+        let sum = 0
+        for (let y = 0; y < h / 2; y++) {
+          const el = ((0.5 - (y + 0.5) / h) * Math.PI)
+          const wt = Math.sin(el) * Math.cos(el)
+          for (let x = 0; x < w; x += 8) {
+            const i = (y * w + x) * 4
+            for (let c = 0; c < 3; c++) sky[c] += d[i + c] * wt
+            sum += wt
+          }
+        }
+        const sun = new THREE.Color(THEME.sun.color).toArray()
+        const ground = new THREE.Color(photo.bounce).toArray()
+        const direct = (THEME.sun.intensity * THEME.sun.dir[1]) / Math.PI / (photo.envIntensity ?? 1)
+        for (let y = Math.floor(h / 2); y < h; y++) {
+          const t = Math.min(1, (y - h / 2) / (h * 0.02))
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4
+            for (let c = 0; c < 3; c++) {
+              const g = ground[c] * (sky[c] / sum + direct * sun[c])
+              d[i + c] += (g - d[i + c]) * t
+            }
+          }
+        }
+      }
       env.userData.clamped = true
       env.needsUpdate = true
     }
@@ -89,14 +143,15 @@ export default function PhotoSky() {
     map.colorSpace = THREE.NoColorSpace
     map.wrapS = THREE.RepeatWrapping
     map.wrapT = THREE.ClampToEdgeWrapping
-    map.minFilter = THREE.LinearFilter
-    map.generateMipmaps = false
+    map.minFilter = THREE.LinearMipmapLinearFilter
+    map.generateMipmaps = true
     map.needsUpdate = true
     return {
       uMap: { value: map },
       uYaw: { value: photo.yaw || 0 },
       uGain: { value: photo.gain ?? 1 },
       uHorizon: { value: photoHorizon(photo) },
+      uBlend: { value: photo.blend ?? 0.07 },
     }
   }, [map, photo])
 
