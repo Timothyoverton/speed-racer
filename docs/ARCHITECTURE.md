@@ -453,3 +453,53 @@ result is self-measured. Server authority or car-vs-car collision would require:
   smoothing and would be replaced.
 - Server-side collision also needs the track collider geometry (`TRACK.slabs`,
   walls, ramps), currently derived only in the browser at module load.
+
+---
+
+## 5. How it's drawn
+
+Display only: nothing here touches a collider. Theme and track are fixed at page
+load, so shaders bake theme values in as literals. Everything is always on; there
+are no quality tiers. All of it is made in code from the photo skies, scanned
+surfaces and car models listed in `public/assets/CREDITS.md`.
+
+Three switches decide which parts a track gets:
+
+| Switch | Where | Tracks |
+|---|---|---|
+| `REAL` = `THEME.sky.photo` | `Scenery.jsx` | the five daytime tracks |
+| `SWEPT` = `THEME.surfaces.road` | `Track.jsx` | those plus Mission Impossible |
+| `THEME.city` | `NightCity.jsx`, `nightLight.js` | Mission Impossible |
+
+Fish Pond has none of them and keeps its stylised world.
+
+**Road and ground**
+
+- `game/ribbon.js` carries one cross-section along the tile joints, so road, kerbs
+  and barriers bend with the corner while the physics stays a chain of slabs.
+- `game/groundShade.js` draws tree and cliff shadows once into a map, for ground the
+  sun's shadow map (about 85 m round the car) doesn't reach.
+- `game/shore.js` is a grid of metres seaward. The water, wet sand, grass and prop
+  placement all read it, so nothing stands in the sea.
+- `game/water.js` is the moving water for the sea and the shark pools.
+- `components/Grass.jsx` is one fixed field of tufts repeated round the camera.
+
+**Air and light**
+
+- `game/haze.js` replaces three's fog chunks; the sky uses the same colour function.
+- `components/PhotoSky.jsx` draws the panorama. `photo.clouds` bakes high cloud into a
+  texture once per renderer. Don't dispose it from an effect: StrictMode mounts twice
+  and the second mount would get an empty texture.
+- `game/nightLight.js` lights the night road from a table of lamps in the shader.
+
+**Things beside the road**
+
+- `Scenery.jsx` decides where things stand, using `game/scatter.js`. `Nature.jsx`
+  (`game/plants.js`, `game/rocks.js`) and `Props.jsx` (`game/truss.js`) draw them.
+- `NightCity.jsx` draws the towers, signs, lamps and headlights.
+
+**Cars**
+
+- `components/carGlb.js` scales each model to `length` metres and stands its tyres on
+  the contact patch. `pipes` places the boost flames.
+- `game/carShine.js` adds road, barrier and skyline to what paint and trim reflect.

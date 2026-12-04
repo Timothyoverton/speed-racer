@@ -915,6 +915,8 @@ export default function Scenery() {
         out.built.boards.push({ p: [x, Math.max(footOf(tile), landAt(x, z) + 0.5) + 7.2, z], r: [0, yaw + Math.PI + side * 0.32, 0], s: [1, 1, 1] })
         clearings.push([x, z, 8])
       })
+      // no flag flies across an advert
+      out.built.flags = out.built.flags.filter((f) => !out.built.boards.some((q) => Math.hypot(q.p[0] - f.p[0], q.p[2] - f.p[2]) < 45))
     }
 
     if (spec.arches) {

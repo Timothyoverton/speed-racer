@@ -48,8 +48,9 @@ export default function Boxes({ items, material, colors, castShadow = false, rec
   )
 }
 
-// Same, for an arbitrary shared geometry (trees, floodlights, crowd blocks).
-export function Shapes({ items, geometry, material, colors, castShadow = false, receiveShadow = false }) {
+// Same, for an arbitrary shared geometry (trees, floodlights, crowd blocks). `cull` is
+// for a list that stands together in one place: it is skipped when out of view.
+export function Shapes({ items, geometry, material, colors, castShadow = false, receiveShadow = false, cull = false }) {
   const ref = useRef(null)
   useInstanceMatrices(ref, items, colors)
 
@@ -61,7 +62,7 @@ export function Shapes({ items, geometry, material, colors, castShadow = false, 
       args={[undefined, undefined, items.length]}
       castShadow={castShadow}
       receiveShadow={receiveShadow}
-      frustumCulled={false}
+      frustumCulled={cull}
     >
       <primitive object={geometry} attach="geometry" />
       <primitive object={material} attach="material" />

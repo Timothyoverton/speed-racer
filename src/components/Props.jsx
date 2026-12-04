@@ -94,10 +94,12 @@ const SHIRTS = ['#c8323c', '#e8e8e6', '#2b4f86', '#24282e', '#e0b030', '#4a7a4c'
 function Stands({ list, mats }) {
   const geo = useMemo(standGeometry, [])
   const person = useMemo(personGeometry, [])
-  const { bays, plinths, people, shirts } = useMemo(() => {
+  const { bays, plinths, crowds } = useMemo(() => {
     const rand = rng(77)
-    const bays = [], plinths = [], people = [], shirts = []
+    const bays = [], plinths = [], crowds = []
     for (const s of list) {
+      const people = [], shirts = []
+      crowds.push({ people, shirts })
       const ax = [Math.cos(s.yaw), -Math.sin(s.yaw)] // local x in the world
       const az = [Math.sin(s.yaw), Math.cos(s.yaw)]
       const at = (x, y, z) => [s.p[0] + ax[0] * x + az[0] * z, s.p[1] + y, s.p[2] + ax[1] * x + az[1] * z]
@@ -115,7 +117,7 @@ function Stands({ list, mats }) {
       }
       plinths.push({ p: at(0, -s.drop / 2 - 0.02, STAND_DEPTH / 2 - 0.4), r: [0, s.yaw, 0], s: [n * BAY, s.drop, STAND_DEPTH] })
     }
-    return { bays, plinths, people, shirts }
+    return { bays, plinths, crowds }
   }, [list])
   const unit = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
   return (
@@ -126,7 +128,9 @@ function Stands({ list, mats }) {
       <Shapes items={bays} geometry={geo.steel} material={mats.steel} castShadow />
       <Shapes items={bays} geometry={geo.roof} material={mats.sheet} castShadow receiveShadow />
       <Shapes items={bays} geometry={geo.fascia} material={mats.fascia} />
-      <Shapes items={people} geometry={person} material={mats.crowd} colors={shirts} />
+      {crowds.map((c, i) => (
+        <Shapes key={i} items={c.people} geometry={person} material={mats.crowd} colors={c.shirts} cull />
+      ))}
     </>
   )
 }

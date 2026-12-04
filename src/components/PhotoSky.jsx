@@ -142,7 +142,10 @@ const FS = /* glsl */ `
   }
 `
 
+// kept for as long as the renderer is: the sky never changes without a page load
+const baked = new WeakMap()
 function bakeClouds(gl) {
+  if (baked.has(gl)) return baked.get(gl)
   const target = new THREE.WebGLRenderTarget(3072, 3072, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 })
   const quad = new FullScreenQuad(new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -157,6 +160,7 @@ function bakeClouds(gl) {
   gl.setRenderTarget(prev)
   quad.material.dispose()
   quad.dispose()
+  baked.set(gl, target)
   return target
 }
 
@@ -166,7 +170,6 @@ export default function PhotoSky() {
   const scene = useThree((s) => s.scene)
   const gl = useThree((s) => s.gl)
   const clouds = useMemo(() => (CLOUDS ? bakeClouds(gl) : null), [gl])
-  useEffect(() => () => clouds?.dispose(), [clouds])
   const env = useLoader(HDRLoader, asset(photo.env), (l) => l.setDataType(THREE.FloatType))
   const map = useLoader(THREE.TextureLoader, asset(photo.map))
 
