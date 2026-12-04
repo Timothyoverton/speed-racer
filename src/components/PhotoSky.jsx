@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { THEME } from '../game/themes.js'
 import { HAZE_GLSL } from '../game/haze.js'
@@ -40,12 +41,15 @@ const VS = /* glsl */ `
 // Two of the panoramas are bare evening sky. `photo.clouds` puts high cloud over them:
 // wind-combed streaks and a broken, rippled sheet, lit from the sun's side.
 //   { streaks, sheet, lit, shade } - cover 0..1 for each, linear colours
+// The shapes are worked out once into a map of the upper hemisphere: they are far too
+// many octaves of noise to run on every pixel of sky every frame.
 const CLOUDS = THEME.sky.photo?.clouds
 const f3 = (a) => `vec3(${a.map((n) => n.toFixed(4)).join(', ')})`
-const CLOUD_PARS = CLOUDS
+const CLOUD_PARS = CLOUDS ? 'uniform sampler2D uClouds;' : ''
+const CLOUD_BAKE = CLOUDS
   ? /* glsl */ `
+  varying vec2 vUv;
   ${NOISE_GLSL}
-  uniform float uDrift;
   float fib(vec2 p) {
     float s = 0.0, a = 0.5;
     for (int i = 0; i < 6; i++) {
@@ -67,17 +71,23 @@ const CLOUD_PARS = CLOUDS
     float cells = fib(p * 3.1 + w * 1.1);
     float sheet = patchy * smoothstep(0.34, 0.66, cells);
     return vec2(streak * 0.6, sheet);
+  }
+  void main() {
+    vec2 q = vUv * 2.0 - 1.0;
+    float r2 = dot(q, q);
+    vec3 d = vec3(2.0 * q.x, 1.0 - r2, 2.0 * q.y) / (1.0 + r2);
+    vec2 p = d.xz / (max(d.y, 0.0) + 0.16) * 1.5;
+    vec2 k = cloudAt(p);
+    gl_FragColor = vec4(1.0 - (1.0 - k.x) * (1.0 - k.y * 0.85), cloudAt(p + ${`normalize(vec2(${THEME.sun.dir[0].toFixed(4)}, ${THEME.sun.dir[2].toFixed(4)}))`} * 0.09).y, 0.0, 1.0);
   }`
   : ''
 const CLOUD_GLSL = CLOUDS
   ? /* glsl */ `
     if (d.y > 0.0) {
       vec3 S = ${f3(THEME.sun.dir)};
-      vec2 p = d.xz / (d.y + 0.16) * 1.5 + uDrift;
-      vec2 k = cloudAt(p);
-      vec2 toSun = cloudAt(p + normalize(S.xz) * 0.09);
-      float a = 1.0 - (1.0 - k.x) * (1.0 - k.y * 0.85);
-      float thick = toSun.y;
+      vec2 k = texture2D(uClouds, d.xz / (1.0 + d.y) * 0.5 + 0.5).rg;
+      float a = k.r;
+      float thick = k.g;
       float near = max(dot(d, normalize(S)), 0.0);
       vec3 lit = ${f3(CLOUDS.lit)} * (1.0 + 1.6 * pow(near, 6.0));
       vec3 cloud = mix(lit, ${f3(CLOUDS.shade)} * (1.0 + pow(near, 4.0)), smoothstep(0.25, 1.0, thick) * 0.75);
@@ -132,10 +142,31 @@ const FS = /* glsl */ `
   }
 `
 
+function bakeClouds(gl) {
+  const target = new THREE.WebGLRenderTarget(3072, 3072, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 })
+  const quad = new FullScreenQuad(new THREE.ShaderMaterial({
+    vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: CLOUD_BAKE,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  }))
+  const prev = gl.getRenderTarget()
+  gl.setRenderTarget(target)
+  quad.render(gl)
+  gl.setRenderTarget(prev)
+  quad.material.dispose()
+  quad.dispose()
+  return target
+}
+
 export default function PhotoSky() {
   const photo = THEME.sky.photo
   const group = useRef(null)
   const scene = useThree((s) => s.scene)
+  const gl = useThree((s) => s.gl)
+  const clouds = useMemo(() => (CLOUDS ? bakeClouds(gl) : null), [gl])
+  useEffect(() => () => clouds?.dispose(), [clouds])
   const env = useLoader(HDRLoader, asset(photo.env), (l) => l.setDataType(THREE.FloatType))
   const map = useLoader(THREE.TextureLoader, asset(photo.map))
 
@@ -201,14 +232,13 @@ export default function PhotoSky() {
       uMap: { value: map },
       uYaw: { value: photo.yaw || 0 },
       uGain: { value: photo.gain ?? 1 },
-      uDrift: { value: 0 },
+      uClouds: { value: clouds?.texture ?? null },
       uHorizon: { value: photoHorizon(photo) },
       uBlend: { value: photo.blend ?? 0.07 },
     }
-  }, [map, photo])
+  }, [map, photo, clouds])
 
-  useFrame(({ camera }, dt) => {
-    uniforms.uDrift.value += Math.min(dt, 0.1) * 0.0016
+  useFrame(({ camera }) => {
     if (group.current) group.current.position.copy(camera.position)
   })
 

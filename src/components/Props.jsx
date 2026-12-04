@@ -263,6 +263,28 @@ function adTexture([name, line, bg, fg, accent], i) {
   return t
 }
 
+// --- inflatable hoop: panels of coloured and white cloth welded at the seams
+
+export const hoopMaterial = () => patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), 'hoop', {
+  pars: 'varying vec3 vHoop;',
+  vertex: `vHoop = position;
+    {
+      // pinched in at every seam
+      float seam = abs(fract(atan(position.y, position.x) / 6.28318 * 16.0) - 0.5) * 2.0;
+      transformed -= normal * 0.16 * pow(seam, 6.0);
+    }`,
+  fpars: 'varying vec3 vHoop;',
+  color: `{
+    float g = atan(vHoop.y, vHoop.x) / 6.28318 * 16.0 + 8.0;
+    float seam = abs(fract(g) - 0.5) * 2.0;
+    float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+    vec3 cloth = mix(vec3(l), diffuseColor.rgb, 0.9) * 0.72;
+    diffuseColor.rgb = mix(cloth, vec3(0.74, 0.73, 0.7), step(0.5, fract(floor(g) * 0.5)));
+    diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.86, 1.0, seam);
+    diffuseColor.rgb *= 0.9 + 0.1 * sin(atan(vHoop.z, length(vHoop.xy) - 4.4) * 9.0 + g * 3.0) * seam;
+  }`,
+})
+
 // --- hot-air balloon -------------------------------------------------------------------
 
 // 1 unit = the envelope's diameter; y = 0 at the basket floor
@@ -381,6 +403,7 @@ export default function Props({ lists, concrete }) {
       <Shapes items={shed.body} geometry={geo.shed.roof} material={mats.roof} castShadow />
       <Shapes items={shed.doors} geometry={geo.unit} material={mats.door} />
       <Shapes items={flags.poles} geometry={geo.pole} material={mats.steel} castShadow />
+      <Shapes items={lists.legs} geometry={geo.pole} material={mats.steel} castShadow />
       <Shapes items={flags.cloth} geometry={geo.cloth} material={mats.flag} colors={flags.tints} castShadow />
       <Shapes items={lists.boards} geometry={geo.board.steel} material={mats.steel} castShadow />
       {mats.ads.map((m, i) => (

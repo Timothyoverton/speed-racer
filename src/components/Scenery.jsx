@@ -16,7 +16,7 @@ import NightCity from './NightCity.jsx'
 import { ripple } from '../game/water.js'
 import { seaward } from '../game/shore.js'
 import { drawGroundShade, followShade } from '../game/groundShade.js'
-import Props, { STAND_DEPTH } from './Props.jsx'
+import Props, { STAND_DEPTH, hoopMaterial } from './Props.jsx'
 import { TRACK } from '../game/track.js'
 import { trackMaterials, UW, CAUSTIC_GLSL, causticMap, litUnderwater } from '../game/materials.js'
 import { THEME } from '../game/themes.js'
@@ -151,7 +151,7 @@ export default function Scenery() {
     const out = {
       treeSpots: [], palmSpots: [], cactusSpots: [],
       land: { mesa: [], hoodoo: [], mountain: [] },
-      built: { stands: [], masts: [], sheds: [], flags: [], boards: [], air: [] },
+      built: { legs: [], stands: [], masts: [], sheds: [], flags: [], boards: [], air: [] },
       trunks: [], trunkColors: [], posts: [], postColors: [], crowns: [], crownColors: [],
       scrub: [], scrubColors: [], hills: [], hillColors: [],
       rocks: [], rockColors: [], spires: [], spireColors: [],
@@ -929,6 +929,14 @@ export default function Scenery() {
           r: [0, yaw + Math.PI / 2, 0],
           s: [s, s, s],
         }, pick(rand, a.palette))
+        if (REAL) {
+          // two steel legs down to the ground
+          for (const e of [-1.7, 1.7]) {
+            const lx = x + Math.sin(yaw) * e * s, lz = z + Math.cos(yaw) * e * s
+            const top = footOf(tile) + 0.4 * s, base = landAt(lx, lz) - 0.5
+            if (top > base) out.built.legs.push({ p: [lx, (top + base) / 2, lz], r: [0, 0, 0], s: [2.6, top - base, 2.6] })
+          }
+        }
       })
     }
 
@@ -1249,7 +1257,7 @@ export default function Scenery() {
       metal: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.7 }),
       banner: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0.02 }),
       snow: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92 }),
-      arch: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, metalness: 0.04 }),
+      arch: REAL ? hoopMaterial() : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, metalness: 0.04 }),
       cloud: new THREE.MeshStandardMaterial({
         color: '#ffffff',
         transparent: true,

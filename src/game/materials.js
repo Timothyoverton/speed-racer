@@ -11,11 +11,12 @@ import {
   kerbMap,
   checkerMap, hazardMap, brickMap, waterfallMap, rockMap } from './textures.js'
 import { TRACK } from './track.js'
-import { ripple } from './water.js'
+import { ripple, waterTime } from './water.js'
 import { SHADE_GLSL, SHADE_PARS, shadeUniforms } from './groundShade.js'
 import { SHORE_PARS, WET_SAND, shoreUniforms } from './shore.js'
 import { NIGHT_LIT, NIGHT_PARS, WET_ROAD, nightUniforms } from './nightLight.js'
 import { THEME } from './themes.js'
+import { NOISE_GLSL } from './glsl.js'
 import { scannedMaterial } from './pbr.js'
 import { roadShade, kerbShade, wallShade } from './surfaceShades.js'
 
@@ -461,13 +462,14 @@ export function trackMaterials() {
     if (sf.road) {
       cache.water = ripple(cache.water, { amp: 0.5, size: 0.45 })
       cache.water.roughness = 0.16
-      cache.water.opacity = 0.8
+      cache.water.opacity = 0.5
+      tilePool(cache.poolTile)
       if (THEME.city) {
         // lit from under the surface, so the sharks show
         cache.water.emissive.set('#0a7f9c')
         cache.water.emissiveIntensity = 0.55
         cache.poolTile.emissive.set('#1b6f86')
-        cache.poolTile.emissiveIntensity = 0.12
+        cache.poolTile.emissiveIntensity = 0.5
       }
     }
   }
@@ -495,15 +497,59 @@ const GROUND_LOOK = {
   sand: `diffuseColor.rgb *= mix(vec3(0.82, 0.78, 0.74), vec3(1.14, 1.12, 1.06), smoothstep(0.3, 0.7, srFbm(m * 0.014) * 0.65 + srFbm(m * 0.08 + 5.0) * 0.35));`,
 }
 
+// The shark tank: small tiles with grout, and below the rim, light rippling over them.
+function tilePool(m) {
+  const rim = Math.max(...TRACK.pools.map((p) => p.pos[1]), -1e3)
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uWaterT = waterTime
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTileP;\nvarying vec3 vTileN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        {
+          vec4 q = vec4(transformed, 1.0);
+          vec3 n = normal;
+          #ifdef USE_INSTANCING
+            q = instanceMatrix * q;
+            n = mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz)));
+          #endif
+          vTileP = (modelMatrix * q).xyz;
+          vTileN = normalize(mat3(modelMatrix) * n);
+        }`)
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vTileP;
+        varying vec3 vTileN;
+        uniform float uWaterT;
+        ${NOISE_GLSL}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          vec2 t = abs(vTileN.y) > 0.5 ? vTileP.xz : vec2(dot(vTileP.xz, normalize(vec2(-vTileN.z, vTileN.x) + 1e-5)), vTileP.y);
+          vec2 g = abs(fract(t / 0.6) - 0.5);
+          float aa = fwidth(t.x) + fwidth(t.y);
+          float grout = smoothstep(0.46 - aa, 0.48, max(g.x, g.y)) * (1.0 - smoothstep(0.2, 0.8, aa));
+          float k = (1.0 - 0.4 * grout) * (0.88 + 0.2 * srHash(floor(t / 0.6)));
+          diffuseColor.rgb *= k;
+          totalEmissiveRadiance *= k;
+          vec2 c = t * 0.5;
+          float w = abs(srNoise(c + vec2(uWaterT * 0.35, uWaterT * 0.21)) - srNoise(c * 1.07 - vec2(uWaterT * 0.27, -uWaterT * 0.31) + 9.0));
+          float web = pow(1.0 - min(w * 2.4, 1.0), 7.0);
+          float under = smoothstep(${(rim - 0.4).toFixed(2)}, ${(rim - 1.2).toFixed(2)}, vTileP.y);
+          totalEmissiveRadiance *= 0.25 + under * (0.75 + 2.2 * web);
+          diffuseColor.rgb *= 1.0 + under * 0.5 * web;
+        }`)
+  }
+  m.customProgramCacheKey = () => 'pool-tile'
+}
+
 export function gateMaterial(color) {
   // a light curtain: strongest at the road and gone before head height
   if (THEME.surfaces?.road) {
-    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, fog: false })
+    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, fog: false })
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGate;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGate = uv;')
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vGate;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= pow(1.0 - vGate.y, 5.0) + 0.5 * exp(-vGate.y * 60.0);')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= 0.35 * exp(-vGate.y * 9.0) + exp(-vGate.y * 70.0);')
     }
     m.defines = { USE_UV: '' }
     return m
