@@ -12,6 +12,7 @@ import { TRACK } from '../game/track.js'
 import { GROUND_Y } from '../game/trackVisuals.js'
 import { NOISE_GLSL } from '../game/glsl.js'
 import { THEME } from '../game/themes.js'
+import { SHORE_PARS, shoreUniforms } from '../game/shore.js'
 
 const SPEC = THEME.tufts
 
@@ -104,7 +105,7 @@ export default function Grass() {
     const time = { value: 0 }
     const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, envMapIntensity: SPEC.env ?? 0.8 })
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, {
+      Object.assign(shader.uniforms, shoreUniforms, {
         uTime: time,
         uMask: { value: mask.tex },
         uMaskRect: { value: mask.rect },
@@ -117,6 +118,7 @@ export default function Grass() {
           '#include <common>',
           `#include <common>
           ${NOISE_GLSL}
+          ${SHORE_PARS}
           attribute vec4 aSeed;
           attribute float aUp;
           uniform float uTime;
@@ -137,6 +139,7 @@ export default function Grass() {
             float clump = srFbm(root * ${(SPEC.clump ?? 0.16).toFixed(3)});
             float grow = smoothstep(${(SPEC.cover ?? 0.0).toFixed(3)}, ${((SPEC.cover ?? 0.0) + 0.16).toFixed(3)}, clump + aSeed.z * 0.1);
             grow *= step(0.5, textureLod(uMask, (root - uMaskRect.xy) * uMaskRect.zw, 0.0).r);
+            ${SHORE_PARS ? 'grow *= step(seaward(root), -10.0);' : ''}
             float far = distance(root, cameraPosition.xz);
             grow *= 1.0 - smoothstep(S * 0.55, S * 0.84, far + aSeed.w * S * 0.12);
             float h = ${SPEC.height.toFixed(3)} * (0.55 + 0.9 * aSeed.z) * (0.6 + 0.8 * clump) * grow;

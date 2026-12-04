@@ -13,6 +13,7 @@ import * as THREE from 'three'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { THEME } from '../game/themes.js'
 import { HAZE_GLSL } from '../game/haze.js'
+import { NOISE_GLSL } from '../game/glsl.js'
 
 const asset = (p) => import.meta.env.BASE_URL + 'assets/' + p
 const UP = new THREE.Vector3(0, 1, 0)
@@ -36,6 +37,54 @@ const VS = /* glsl */ `
   }
 `
 
+// Two of the panoramas are bare evening sky. `photo.clouds` puts high cloud over them:
+// wind-combed streaks and a broken, rippled sheet, lit from the sun's side.
+//   { streaks, sheet, lit, shade } - cover 0..1 for each, linear colours
+const CLOUDS = THEME.sky.photo?.clouds
+const f3 = (a) => `vec3(${a.map((n) => n.toFixed(4)).join(', ')})`
+const CLOUD_PARS = CLOUDS
+  ? /* glsl */ `
+  ${NOISE_GLSL}
+  uniform float uDrift;
+  float fib(vec2 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 6; i++) {
+      s += a * srNoise(p);
+      p = mat2(1.62, 1.18, -1.18, 1.62) * p + 3.7;
+      a *= 0.5;
+    }
+    return s;
+  }
+  vec2 cloudAt(vec2 p) {
+    vec2 w = vec2(fib(p * 0.5), fib(p * 0.5 + 19.0)) - 0.5;
+    // streaks, combed along the wind
+    vec2 c = mat2(0.86, 0.51, -0.51, 0.86) * p + w * 1.3;
+    float st = fib(vec2(c.x * 0.45, c.y * 2.6)) * 0.7 + fib(vec2(c.x * 1.6, c.y * 9.0)) * 0.3;
+    float band = smoothstep(0.3, 0.7, srNoise(p * 0.33 + 4.0));
+    float streak = smoothstep(${(0.72 - 0.4 * CLOUDS.streaks).toFixed(3)}, 0.86, st * (0.55 + 0.6 * band));
+    // the sheet: small rounded cells in patches
+    float patchy = smoothstep(${(0.76 - 0.42 * CLOUDS.sheet).toFixed(3)}, 0.8, fib(p * 0.42 + 40.0));
+    float cells = fib(p * 3.1 + w * 1.1);
+    float sheet = patchy * smoothstep(0.34, 0.66, cells);
+    return vec2(streak * 0.6, sheet);
+  }`
+  : ''
+const CLOUD_GLSL = CLOUDS
+  ? /* glsl */ `
+    if (d.y > 0.0) {
+      vec3 S = ${f3(THEME.sun.dir)};
+      vec2 p = d.xz / (d.y + 0.16) * 1.5 + uDrift;
+      vec2 k = cloudAt(p);
+      vec2 toSun = cloudAt(p + normalize(S.xz) * 0.09);
+      float a = 1.0 - (1.0 - k.x) * (1.0 - k.y * 0.85);
+      float thick = toSun.y;
+      float near = max(dot(d, normalize(S)), 0.0);
+      vec3 lit = ${f3(CLOUDS.lit)} * (1.0 + 1.6 * pow(near, 6.0));
+      vec3 cloud = mix(lit, ${f3(CLOUDS.shade)} * (1.0 + pow(near, 4.0)), smoothstep(0.25, 1.0, thick) * 0.75);
+      col = mix(col, cloud, a * smoothstep(0.02, 0.2, d.y) * 0.9);
+    }`
+  : ''
+
 const FS = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uYaw;
@@ -44,6 +93,7 @@ const FS = /* glsl */ `
   uniform float uBlend;
   varying vec3 vDir;
   ${HAZE_GLSL}
+  ${CLOUD_PARS}
   float max3(vec3 v) { return max(v.r, max(v.g, v.b)); }
   void main() {
     vec3 d = normalize(vDir);
@@ -72,6 +122,7 @@ const FS = /* glsl */ `
     }
     vec3 enc = sum / wsum;
     vec3 col = pow(enc, vec3(2.2)) * 8.0 * uGain;
+    ${CLOUD_GLSL}
     // the last degrees above the horizon, and everything below it, settle into
     // the haze colour so distant ground has something to fade to
     col = mix(hazeColor(uHorizon, d), col, smoothstep(0.0, uBlend, d.y));
@@ -150,12 +201,14 @@ export default function PhotoSky() {
       uMap: { value: map },
       uYaw: { value: photo.yaw || 0 },
       uGain: { value: photo.gain ?? 1 },
+      uDrift: { value: 0 },
       uHorizon: { value: photoHorizon(photo) },
       uBlend: { value: photo.blend ?? 0.07 },
     }
   }, [map, photo])
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, dt) => {
+    uniforms.uDrift.value += Math.min(dt, 0.1) * 0.0016
     if (group.current) group.current.position.copy(camera.position)
   })
 

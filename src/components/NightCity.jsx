@@ -267,7 +267,7 @@ function Headlights() {
     l.target.position.set(x + f[0] * 26, y - 0.9 + f[1] * 24, z + f[2] * 26)
     l.target.updateMatrixWorld()
   })
-  return <spotLight ref={light} color="#e8f0ff" intensity={260} distance={95} angle={0.5} penumbra={0.75} decay={1.7} />
+  return <spotLight ref={light} color="#e8f0ff" intensity={34} distance={110} angle={0.46} penumbra={0.9} decay={1.02} />
 }
 
 // Streets far below the circuit: kerb-lit blocks with traffic moving along them.
@@ -335,10 +335,10 @@ function Passing() {
     }
     const pool = hit ? Math.exp(-best / 170) : 0
     // between lamps the light comes from behind, along the road
-    l.position.set(x - f[0] * 3.2, y + 5.2, z - f[2] * 3.2)
-    l.intensity = 14 + 40 * pool
+    l.position.set(x - f[0] * 4.4, y + 6.4, z - f[2] * 4.4)
+    l.intensity = 9 + 24 * pool
   })
-  return <pointLight ref={light} color={CITY.lamp} distance={9} decay={1.2} />
+  return <pointLight ref={light} color={CITY.lamp} distance={12} decay={1.1} />
 }
 
 export default function NightCity() {

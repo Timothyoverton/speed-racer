@@ -13,7 +13,7 @@ const DUST_COLOR = THEME.surfaces?.road?.dust || '#b39469'
 const SMOKE_COLOR = THEME.city ? '#5d564f' : '#aeb4bd'
 
 const SMOKE = 640
-const DUST = 420
+const DUST = 620
 const MARKS = 900 // quads of rubber, shared by both rear wheels
 const MARK_STEP = 0.4 // metres between joins
 const MARK_W = 0.15 // half width
@@ -65,6 +65,7 @@ function makePool(n, colour) {
   const size = new Float32Array(n)
   const alpha = new Float32Array(n)
   const life = new Float32Array(n)
+  const thick = new Float32Array(n) // how dense each puff starts out
   for (let i = 0; i < n; i++) pos[i * 3 + 1] = -1000
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
@@ -79,7 +80,7 @@ function makePool(n, colour) {
     depthWrite: false,
     blending: THREE.NormalBlending,
   })
-  return { geo, mat, pos, vel, size, alpha, life, n }
+  return { geo, mat, pos, vel, size, alpha, life, thick, n }
 }
 
 export default function Effects() {
@@ -178,30 +179,35 @@ export default function Effects() {
         d.vel[i3] *= 1 - 0.9 * dt
         d.vel[i3 + 2] *= 1 - 0.9 * dt
         d.vel[i3 + 1] -= 1.7 * dt // settles rather than billowing away
-        d.size[i] += 2.4 * dt
-        d.alpha[i] = Math.max(d.life[i] / 2.2, 0) * 0.24
+        d.size[i] += (1.2 + d.size[i] * 0.7) * dt
+        d.alpha[i] = Math.min(Math.max(d.life[i] / 1.6, 0), 1) ** 1.5 * d.thick[i]
         if (d.life[i] <= 0) {
           d.alpha[i] = 0
           d.pos[i3 + 1] = -1000
         }
       }
 
-      const spawn = (n, up, spread) => {
+      // thrown: how far a burst reaches out sideways and along the road
+      const spawn = (n, up, spread, thrown = 0) => {
         for (let k = 0; k < n; k++) {
           const i = dustCursor.current
           dustCursor.current = (dustCursor.current + 1) % d.n
           const side = k % 2 === 0 ? 1 : -1
           const i3 = i * 3
-          const back = WHEEL_Z - Math.random() * s.speed * dt
-          d.pos[i3] = s.pos[0] + s.right[0] * side * WHEEL_X + s.fwd[0] * back
+          const back = WHEEL_Z - Math.random() * (s.speed * dt + thrown * 1.4)
+          const out = side * (WHEEL_X + (Math.random() - 0.62) * thrown * 0.9)
+          const kick = side * thrown * Math.random() * 2.2
+          d.pos[i3] = s.pos[0] + s.right[0] * out + s.fwd[0] * back
           d.pos[i3 + 1] = s.pos[1] + CONTACT_Y + 0.15 + Math.random() * 0.25
-          d.pos[i3 + 2] = s.pos[2] + s.right[2] * side * WHEEL_X + s.fwd[2] * back
-          d.vel[i3] = -s.fwd[0] * (1.5 + s.speed * 0.16) + (Math.random() - 0.5) * spread
+          d.pos[i3 + 2] = s.pos[2] + s.right[2] * out + s.fwd[2] * back
+          d.vel[i3] = s.right[0] * kick - s.fwd[0] * (1.5 + s.speed * 0.16 * Math.random()) + (Math.random() - 0.5) * spread
           d.vel[i3 + 1] = up * (0.6 + Math.random())
-          d.vel[i3 + 2] = -s.fwd[2] * (1.5 + s.speed * 0.16) + (Math.random() - 0.5) * spread
-          d.size[i] = 1.3 + Math.random() * 1.2
-          d.life[i] = 1.4 + Math.random() * 1.1
-          d.alpha[i] = 0.24
+          d.vel[i3 + 2] = s.right[2] * kick - s.fwd[2] * (1.5 + s.speed * 0.16 * Math.random()) + (Math.random() - 0.5) * spread
+          // mostly small wisps, a few big thin ones
+          const big = Math.random() ** 2.4
+          d.size[i] = 0.35 + big * 2.8
+          d.life[i] = 0.7 + Math.random() * 1.3
+          d.thick[i] = d.alpha[i] = 0.15 - 0.09 * big
         }
       }
 
@@ -222,7 +228,7 @@ export default function Effects() {
       // from 2.5s in the air, and a burst out of the contact patches is what
       // makes that read as weight.
       if (racing && s.grounded && wasAir.current && s.landing > 0.3) {
-        spawn(Math.min(Math.round(s.landing * 26), 30), 2.4, 4.0)
+        spawn(Math.min(Math.round(s.landing * 90), 110), 1.5, 3.0, 1.6)
       }
 
       const dg = dustPoints.current?.geometry
@@ -233,27 +239,6 @@ export default function Effects() {
       }
     }
 
-    // --- landing burst ------------------------------------------------------
-    // Freefall's kickers put the car down hard; a puff out of both contact
-    // patches sells the impact far better than the camera dip alone.
-    if (racing && s.grounded && wasAir.current && s.landing > 0.25) {
-      const n = Math.min(Math.round(s.landing * 26), 30)
-      for (let k = 0; k < n; k++) {
-        const i = cursor.current
-        cursor.current = (cursor.current + 1) % SMOKE
-        const side = k % 2 === 0 ? 1 : -1
-        const i3 = i * 3
-        pos[i3] = s.pos[0] + s.right[0] * side * WHEEL_X + (Math.random() - 0.5) * 1.2
-        pos[i3 + 1] = s.pos[1] + CONTACT_Y + 0.2 + Math.random() * 0.3
-        pos[i3 + 2] = s.pos[2] + s.right[2] * side * WHEEL_X + (Math.random() - 0.5) * 1.2
-        vel[i3] = s.right[0] * side * (1.6 + Math.random() * 2.4) - s.fwd[0] * 2
-        vel[i3 + 1] = 1.6 + Math.random() * 2.2
-        vel[i3 + 2] = s.right[2] * side * (1.6 + Math.random() * 2.4) - s.fwd[2] * 2
-        size[i] = 1.1 + Math.random() * 0.9
-        life[i] = 1.0 + Math.random() * 0.8
-        alpha[i] = 0.2
-      }
-    }
     wasAir.current = !s.grounded
 
     // --- emit ---------------------------------------------------------------

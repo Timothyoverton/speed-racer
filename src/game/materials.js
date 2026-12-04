@@ -13,6 +13,7 @@ import {
 import { TRACK } from './track.js'
 import { ripple } from './water.js'
 import { SHADE_GLSL, SHADE_PARS, shadeUniforms } from './groundShade.js'
+import { SHORE_PARS, WET_SAND, shoreUniforms } from './shore.js'
 import { NIGHT_LIT, NIGHT_PARS, WET_ROAD, nightUniforms } from './nightLight.js'
 import { THEME } from './themes.js'
 import { scannedMaterial } from './pbr.js'
@@ -451,10 +452,10 @@ export function trackMaterials() {
       ...sf.ground,
       matte: true,
       plan: true,
-      pars: SHADE_PARS,
-      uniforms: shadeUniforms,
+      pars: SHADE_PARS + SHORE_PARS,
+      uniforms: { ...shadeUniforms, ...shoreUniforms },
       key: THEME.ground.kind + '-land',
-      shade: GROUND_LOOK[THEME.ground.kind] + SHADE_GLSL,
+      shade: GROUND_LOOK[THEME.ground.kind] + WET_SAND + SHADE_GLSL,
     })
     if (sf.rock) cache.rock = scannedMaterial(sf.rock.set, sf.rock)
     if (sf.road) {

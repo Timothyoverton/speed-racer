@@ -11,14 +11,18 @@ import { HAS_TERRAIN, terrainHeight } from '../game/terrain.js'
 import Trees from './Trees.jsx'
 import Grass from './Grass.jsx'
 import { Cacti, Landforms, Palms } from './Nature.jsx'
-import { blocked, forwardAxis, lateralAxis, pick, rng } from '../game/scatter.js'
+import { blocked as onCircuit, forwardAxis, lateralAxis, pick, rng } from '../game/scatter.js'
 import NightCity from './NightCity.jsx'
 import { ripple } from '../game/water.js'
+import { seaward } from '../game/shore.js'
 import { drawGroundShade, followShade } from '../game/groundShade.js'
 import Props, { STAND_DEPTH } from './Props.jsx'
 import { TRACK } from '../game/track.js'
 import { trackMaterials, UW, CAUSTIC_GLSL, causticMap, litUnderwater } from '../game/materials.js'
 import { THEME } from '../game/themes.js'
+
+// things stand clear of the circuit and of the sea
+const blocked = (x, z, extra) => onCircuit(x, z, extra) || seaward(x, z) > -Math.min(extra, 14)
 
 const CROWD = ['#d84a4a', '#3a6ec4', '#f2f4f8', '#e0b03a', '#2f9a5a', '#8a93a6', '#1c2430', '#e8e0d4', '#c46b2f']
 // The photo-lit themes get grown plants and carved rock; Fish Pond and the night
@@ -1282,31 +1286,12 @@ export default function Scenery() {
     return litUnderwater(mats.rock.clone(), cs, gy)
   }, [mats, mat, gy])
 
-  // Sea: four slabs framing the circuit's own bounding box, so the water starts a
-  // fixed distance past the outermost road however long and thin the track is.
+  // One sheet of water out to the horizon; its shader leaves out the land (shore.js).
   const sea = useMemo(() => {
     if (!spec.sea) return null
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
-    for (const t of TRACK.tiles) {
-      x0 = Math.min(x0, t.pos[0]); x1 = Math.max(x1, t.pos[0])
-      z0 = Math.min(z0, t.pos[2]); z1 = Math.max(z1, t.pos[2])
-    }
-    const m = TRACK.roadWidth / 2 + spec.sea.inner
-    x0 -= m; x1 += m; z0 -= m; z1 += m
-    const big = 4800
-    const rects = []
-    const cxm = (x0 + x1) / 2
-    const czm = (z0 + z1) / 2
-    // north / south / west / east, overlapping at the corners
-    rects.push({ x: cxm, z: z0 - big / 2, w: big * 2, d: big })
-    rects.push({ x: cxm, z: z1 + big / 2, w: big * 2, d: big })
-    rects.push({ x: x0 - big / 2, z: czm, w: big, d: big * 2 })
-    rects.push({ x: x1 + big / 2, z: czm, w: big, d: big * 2 })
-    // one colour out to the horizon; the shader runs it to turquoise at the shore
     const shallow = new THREE.Color(spec.sea.shallow)
-    const material = ripple(new THREE.MeshStandardMaterial({ color: spec.sea.color, roughness: 0.13, metalness: 0, envMapIntensity: 0.9 }), { amp: 0.55, shore: { x0, x1, z0, z1, shallow: [shallow.r, shallow.g, shallow.b] } })
-    const out = { rects, material }
-    return out
+    const m = new THREE.MeshStandardMaterial({ color: spec.sea.color, roughness: 0.13, metalness: 0, envMapIntensity: 0.6, transparent: true })
+    return ripple(m, { amp: 0.55, shore: { shallow: [shallow.r, shallow.g, shallow.b] } })
   }, [spec])
 
   const span = Math.max(2600, (R + THEME.fog.far + 200) * 2)
@@ -1366,13 +1351,9 @@ export default function Scenery() {
       {REAL && <Props lists={extra.built} concrete={mats.concrete} />}
 
       {sea && (
-        <group position={[0, GROUND_Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          {sea.rects.map((r, i) => (
-            <mesh key={i} position={[r.x, -r.z, 0.04]} material={sea.material} receiveShadow>
-              <planeGeometry args={[r.w, r.d]} />
-            </mesh>
-          ))}
-        </group>
+        <mesh position={[cx, GROUND_Y + 0.05, cz]} rotation={[-Math.PI / 2, 0, 0]} material={sea} receiveShadow>
+          <planeGeometry args={[9600, 9600]} />
+        </mesh>
       )}
       <Shapes items={extra.hills} geometry={geos.hill} material={mat.white} colors={extra.hillColors} />
       <Shapes items={extra.spires} geometry={geos.hill} material={rock} colors={extra.spireColors} />

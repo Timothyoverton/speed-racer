@@ -56,7 +56,7 @@ export const THEMES = {
     terrain: { flat: 75, rise: 320, lift: 5, roll: 34, hills: 120, scale: 210 },
     // scanned surfaces (pbr.js): tile is metres per repeat
     surfaces: {
-      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#7d7358' },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#787165' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, tint: '#e9d9c4', envMapIntensity: 0.5 },
     },
@@ -115,9 +115,9 @@ export const THEMES = {
     shine: { line: 5, color: [0.16, 0.16, 0.09] },
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     surfaces: {
-      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#cdb98e' },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#b5a88e' },
       wall: { set: 'concrete_wall_008', tile: 3 },
-      ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#ffe8bf', envMapIntensity: 0.5 },
+      ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#fff0d4', gain: 1.5, envMapIntensity: 0.5 },
     },
     ground: { kind: 'sand', color: '#d8c690' },
     // marram grass in clumps on the sand
@@ -125,7 +125,8 @@ export const THEMES = {
     landforms: ['rock_face_03', { tile: 40, mean: 0.158, gain: 2.2 }],
     scenery: {
       boards: { every: 46, off: 12 },
-      sea: { inner: 70, color: '#0d5b86', shallow: '#4fb9bd' },
+      // land reaches near..far metres past the barriers, then it's water
+      sea: { near: 24, far: 130, color: '#0a4f7e', shallow: '#1fa8a6' },
       forest: {
         count: 340,
         clear: 18,
@@ -158,7 +159,8 @@ export const THEMES = {
   // Qiddiya: sandstone, a low golden sun, and a dry haze that eats the mesas.
   'qiddiya-rush-2': {
     sky: { zenith: '#3d6fbe', horizon: '#e4c49a', sun: '#ffb15a', warm: 0.7, glow: 1, stars: 0,
-      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.62, 0.5, 0.385], yaw: 3.272, gain: 1.15, envIntensity: 1.25, blend: 0.16, bounce: '#b08050' },
+      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.62, 0.5, 0.385], yaw: 3.272, gain: 1.15, envIntensity: 1.25, blend: 0.16, bounce: '#b08050',
+        clouds: { streaks: 0.7, sheet: 0.2, lit: [1.5, 1.14, 0.86], shade: [0.5, 0.42, 0.42] } },
     },
     sun: { dir: [0.829, 0.327, 0.453], color: '#ffc27a', intensity: 3.4, disc: '#ffe0a8', discSize: 15 },
     fog: { color: '#e4c49a', near: 280, far: 1500 },
@@ -183,7 +185,7 @@ export const THEMES = {
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 60, scale: 210 },
     surfaces: {
       rock: { set: 'rock_boulder_cracked', tile: 14, macro: 0.5, mean: 0.343, gain: 2.6 },
-      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#b98d5c' },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 6.5, grey: 0.85, normalScale: 1.2, dust: '#a58a6c' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'aerial_beach_01', tile: 6, macro: 0.7, mean: 0.248, tint: '#ffd9ac', gain: 1.25, envMapIntensity: 0.5 },
     },
@@ -318,7 +320,8 @@ export const THEMES = {
   // Theme park at the end of the afternoon: banners, towers, inflatable arches.
   'stunt-park-4': {
     sky: { zenith: '#3d6ed2', horizon: '#f0c7a4', sun: '#ffb060', warm: 1, glow: 1, stars: 0,
-      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.6, 0.5, 0.42], yaw: 1.475, gain: 1.15, envIntensity: 1.25, blend: 0.16, bounce: '#5f6a30' },
+      photo: { env: 'sky/qwantani_late_1k.hdr', map: 'sky/qwantani_late_sky_4k.jpg', sunDir: [-0.7633, 0.327, -0.5571], horizon: [0.6, 0.5, 0.42], yaw: 1.475, gain: 1.15, envIntensity: 1.25, blend: 0.16, bounce: '#5f6a30',
+        clouds: { streaks: 0.55, sheet: 0.75, lit: [1.5, 1.12, 0.82], shade: [0.46, 0.41, 0.46] } },
     },
     sun: { dir: [-0.628, 0.327, 0.706], color: '#ffd0a0', intensity: 3.4, disc: '#ffe6c0', discSize: 14 },
     fog: { color: '#f0c7a4', near: 520, far: 2000 },
@@ -335,14 +338,14 @@ export const THEMES = {
       fillIntensity: 1.5,
     },
     haze: { density: 1 / 2600, start: 80, sun: [0.8, 0.46, 0.2], max: 0.88 },
-    exposure: 1.06,
+    exposure: 1.2,
     // skyline the bodywork reflects (carShine.js)
     shine: { line: 9, color: [0.05, 0.065, 0.03] },
     grade: { ao: { radius: 1.6, intensity: 1.1 } },
     // half of Test Pad's relief
     terrain: { flat: 75, rise: 320, lift: 2.5, roll: 17, hills: 190, scale: 210 },
     surfaces: {
-      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 8.5, grey: 0.85, normalScale: 1.2, dust: '#8a7a58' },
+      road: { set: 'asphalt_track', tile: 4, macro: 0.3, mean: 0.015, gain: 8.5, grey: 0.85, normalScale: 1.2, dust: '#837b6d' },
       wall: { set: 'concrete_wall_008', tile: 3 },
       ground: { set: 'Grass005', source: 'ambientcg', tile: 4, macro: 0.8, mean: 0.13, tint: '#e9d9c4', envMapIntensity: 0.5 },
     },

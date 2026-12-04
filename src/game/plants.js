@@ -69,7 +69,7 @@ function frondTexture() {
       const x = 24 + t * 470
       const len = 62 * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.86)) ** 0.6
       const tone = 0.72 + rand() * 0.5
-      g.strokeStyle = `rgb(${92 * tone},${128 * tone},${48 * tone})`
+      g.strokeStyle = `rgb(${78 * tone},${114 * tone},${38 * tone})`
       g.lineWidth = 6.2
       g.beginPath()
       g.moveTo(x, 64)
@@ -148,7 +148,7 @@ export function palm(seed) {
 let palmMats = null
 export function palmMaterials() {
   if (palmMats) return palmMats
-  const fronds = new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.35, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 1.1 })
+  const fronds = new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.35, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: 0.6, metalness: 0, envMapIntensity: 0.75 })
   fronds.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;')
