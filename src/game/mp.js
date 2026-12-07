@@ -5,6 +5,7 @@
 
 import { useEffect } from 'react'
 import * as net from './net.js'
+import { MULTIPLAYER_ENABLED } from './features.js'
 import { TRACK, TRACKS } from './track.js'
 import { getName } from './leaderboard.js'
 import { getCarColour, CAR_COLOURS, setCarColourId } from './carColour.js'
@@ -25,6 +26,12 @@ const TRACK_KEY = 'speed-racer:track'
 // Returns true if it kicked off a multiplayer join (so the caller can skip
 // other first-load work if it wants).
 export function bootstrapMultiplayer() {
+  // an old join link just opens the menu
+  if (!MULTIPLAYER_ENABLED) {
+    net.clearJoinParams()
+    return false
+  }
+
   // 1. a resume handoff we stashed before a track-switch reload
   let resume = null
   try {

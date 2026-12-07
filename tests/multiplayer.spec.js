@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { test, expect } from '@playwright/test'
 import { gotoMenu, injectAutopilot, autopilotToFinish, driveLoop } from './helpers.js'
+import { MULTIPLAYER_ENABLED } from '../src/game/features.js'
 
 // Multiplayer needs a relay. In a DEV build net-config.js hard-wires the client
 // to 127.0.0.1:1999 (local `partykit dev`), which cannot run in this sandbox
@@ -43,6 +44,7 @@ test.afterAll(() => {
 })
 
 test.use({ baseURL: MP_URL })
+test.skip(!MULTIPLAYER_ENABLED, 'multiplayer is switched off (no relay)')
 
 test('two players: lobby, synced start, live opponent, result, rematch', async ({ browser }) => {
   const alice = await (await browser.newContext()).newPage()

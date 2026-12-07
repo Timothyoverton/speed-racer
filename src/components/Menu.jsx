@@ -10,6 +10,7 @@ import { touchModeSetting, setTouchMode, touchControlsActive } from '../game/dev
 import { enableTilt } from '../game/tilt.js'
 import { isMusicEnabled, setMusicEnabled } from '../game/music.js'
 import { hostRace, robotRace, rejoinRoom } from '../game/mp.js'
+import { MULTIPLAYER_ENABLED } from '../game/features.js'
 import { recentOpponents } from '../game/recentOpponents.js'
 
 const MEDAL_ORDER = ['author', 'gold', 'silver', 'bronze']
@@ -193,16 +194,18 @@ export default function Menu() {
           onChange={(e) => setNameState(e.target.value)}
         />
         <button className="cta" onClick={drive}>DRIVE</button>
-        <button className="ghost" onClick={raceFriend}>
+        {MULTIPLAYER_ENABLED && (
+          <button className="ghost" onClick={raceFriend}>
           🏁 Race a friend
-        </button>
-        {import.meta.env.DEV && (
+          </button>
+        )}
+        {MULTIPLAYER_ENABLED && import.meta.env.DEV && (
           <button className="ghost" onClick={raceRobot}>
             🤖 Race a robot
           </button>
         )}
 
-        {recent.length > 0 && (
+        {MULTIPLAYER_ENABLED && recent.length > 0 && (
           <div style={{ marginTop: 10 }}>
             <div className="subtitle" style={{ marginBottom: 4 }}>Recently raced</div>
             {recent.map((o) => (

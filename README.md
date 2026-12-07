@@ -57,6 +57,9 @@ _(after the repo + GitHub Pages are set up — see Deploy)_
 
 ## Race a friend (two devices)
 
+> Switched off for now: PartyKit's hosting shut down, so there is no relay.
+> `MULTIPLAYER_ENABLED` in `src/game/features.js` turns it back on.
+
 **Race a friend** on the menu opens a lobby with a join code and a QR. The other
 player scans it (or opens the link) on their own phone / laptop and lands in the
 same lobby. Both hit ready, a shared countdown fires, and you drive the same
