@@ -316,6 +316,10 @@ wall-clock duration of your loop, not the lap.
 
 ### Roadmap
 
+- **To do: bring multiplayer back.** PartyKit's hosting shut down. Move
+  `party/server.ts` to PartyServer on Cloudflare, point
+  `src/game/net-config.js` at the new address, then set `MULTIPLAYER_ENABLED`
+  in `src/game/features.js` to `true`.
 - **Phase 2 — global leaderboard (Azure).** Frontend stays on GitHub Pages; it
   calls an **Azure Functions** HTTP API (Consumption plan, 1M free/month) with
   CORS for the Pages origin. Runs stored in **Cosmos DB** lifetime free tier
