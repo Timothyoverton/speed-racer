@@ -1,14 +1,16 @@
 import { useMemo, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { EffectComposer, Bloom, ToneMapping, N8AO } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, ToneMapping, N8AO, SMAA } from '@react-three/postprocessing'
 import { Effect, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { UnsignedByteType } from 'three'
 import { THEME } from '../game/themes.js'
 import { carState } from '../game/carState.js'
+import { useQuality } from '../game/quality.js'
 
 // The grade: bloom on the things that should glow, ACES tone mapping, then a
-// split-tone colour grade and a vignette. Always on.
+// split-tone colour grade and a vignette. Always on; only the edge smoothing and
+// the occlusion follow the render level (game/quality.js).
 //
 // While this is mounted the composer takes over tone mapping from the renderer
 // (it parks gl.toneMapping at None and puts it back on unmount). Everything is
@@ -87,6 +89,7 @@ function gradeFor(theme) {
 const NO_AO = import.meta.env.DEV && /[?&]noao\b/.test(window.location.search)
 
 export default function PostFx() {
+  const quality = useQuality()
   const grade = useMemo(() => gradeFor(THEME), [])
   const effect = useMemo(() => new GradeEffect(grade), [grade])
   const bloomRef = useRef(null)
@@ -102,8 +105,8 @@ export default function PostFx() {
   })
 
   return (
-    <EffectComposer multisampling={4} enableNormalPass={false} frameBufferType={grade.tone === false ? UnsignedByteType : undefined}>
-      {grade.ao && !NO_AO ? <N8AO aoRadius={grade.ao.radius} intensity={grade.ao.intensity} distanceFalloff={1} quality="medium" halfRes /> : <></>}
+    <EffectComposer multisampling={quality.msaa} enableNormalPass={false} frameBufferType={grade.tone === false ? UnsignedByteType : undefined}>
+      {grade.ao && quality.ao && !NO_AO ? <N8AO aoRadius={grade.ao.radius} intensity={grade.ao.intensity} distanceFalloff={1} quality="medium" halfRes /> : <></>}
       <Bloom
         ref={bloomRef}
         mipmapBlur
@@ -114,6 +117,7 @@ export default function PostFx() {
       />
       {grade.tone !== false ? <ToneMapping mode={ToneMappingMode.ACES_FILMIC} /> : <></>}
       <primitive object={effect} />
+      {quality.msaa ? <></> : <SMAA />}
     </EffectComposer>
   )
 }

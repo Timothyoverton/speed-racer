@@ -39,7 +39,7 @@ _(after the repo + GitHub Pages are set up — see Deploy)_
 1. Enter a name, hit **DRIVE**.
 2. `↑`/`W` throttle · `↓`/`S` brake / reverse · `←`/`→` or `A`/`D` steer ·
    `Space` handbrake (for drifting corners) · `Del`/`Backspace` drops you back
-   at the last checkpoint · `C` cycles chase / close / wide / bumper cameras ·
+   at the last checkpoint · `C` cycles close / chase / wide / bumper cameras ·
    `Q` quits to the menu · `M` mutes.
    On a phone it switches to touch automatically: **GO** and **BRAKE** thumb pads
    with **DRIFT** beside the brake, and steering by tilting the handset (tap once

@@ -83,6 +83,65 @@ function quarter(geo, cx, cz) {
   })
 }
 
+// The models are posed with the front wheels turned, up to 30 degrees. Spun about
+// the car's axle that reads as the wheel waggling, so stand each one square first.
+// A wheel's flat faces (disc, rim, sidewall) point along its own axle: take the
+// direction near the spin axis that holds the most face area, and turn it onto it.
+function trueUp(spin, axis) {
+  spin.updateWorldMatrix(true, true)
+  const inv = spin.matrixWorld.clone().invert()
+  const T = new THREE.Matrix4()
+  const unit = new THREE.Vector3(axis === 'x' ? 1 : 0, 0, axis === 'z' ? 1 : 0)
+  const faces = [] // area-weighted normals, all folded to the same side
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  spin.traverse((m) => {
+    if (!m.isMesh) return
+    const { index, attributes } = m.geometry
+    const pos = attributes.position
+    T.multiplyMatrices(inv, m.matrixWorld)
+    const n = index ? index.count : pos.count
+    for (let i = 0; i < n; i += 3) {
+      a.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(T)
+      b.fromBufferAttribute(pos, index ? index.getX(i + 1) : i + 1).applyMatrix4(T)
+      c.fromBufferAttribute(pos, index ? index.getX(i + 2) : i + 2).applyMatrix4(T)
+      const f = new THREE.Vector3().subVectors(c, b).cross(a.sub(b))
+      if (f.dot(unit) < 0) f.negate()
+      faces.push(f)
+    }
+  })
+  // two-degree bins out to 45 degrees; the fullest is the flat of the wheel
+  const bins = new Map()
+  const near = Math.cos(Math.PI / 4)
+  const axle = unit.clone()
+  let best = 0
+  for (const f of faces) {
+    const len = f.length()
+    if (!len || f.dot(unit) < near * len) continue
+    const key = `${Math.round((f.y / len) * 30)},${Math.round((f[axis === 'x' ? 'z' : 'x'] / len) * 30)}`
+    const area = (bins.get(key)?.area || 0) + len
+    bins.set(key, { area })
+    if (area > best) {
+      best = area
+      axle.copy(f).normalize()
+    }
+  }
+  const sum = new THREE.Vector3()
+  for (const cone of [6, 3, 3]) {
+    const min = Math.cos(THREE.MathUtils.degToRad(cone))
+    sum.set(0, 0, 0)
+    for (const f of faces) if (f.dot(axle) > min * f.length()) sum.add(f)
+    if (sum.lengthSq() > 0) axle.copy(sum).normalize()
+  }
+  const square = new THREE.Quaternion().setFromUnitVectors(axle, unit)
+  // the calipers hang on the steering pivot beside the spinning part
+  for (const k of [...spin.children, ...spin.parent.children.filter((c) => c !== spin)]) {
+    k.position.applyQuaternion(square)
+    k.quaternion.premultiply(square)
+  }
+}
+
 export function useCarGlb(id, ghost, color, wheelR, wheelY) {
   const spec = CARS[id] || CARS.concept
   const { scene } = useGLTF(BASE + spec.url, DRACO)
@@ -180,6 +239,7 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
     const hang = (c) => {
       const st = new THREE.Group()
       const sp = new THREE.Group()
+      sp.name = 'wheel-spin'
       st.position.copy(c)
       st.add(sp)
       wheels.add(st)
@@ -248,6 +308,7 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
 
     // In the frame after the optional quarter turn: z along, x across.
     const turnY = body.userData.turn || 0
+    for (const sp of spin) trueUp(sp, turnY ? 'z' : 'x')
     const T = new THREE.Matrix4().makeRotationY(turnY)
     const cz = centres.map((c) => c.clone().applyMatrix4(T))
     const zf = (cz[0].z + cz[1].z) / 2

@@ -80,8 +80,8 @@ const WHEEL_R = 0.42
 
 // chase / close / wide / bumper — C cycles them
 const CAM_MODES = [
+  { dist: 6.0, height: 2.5, look: 10, name: 'close' }, // first is the default
   { dist: 8.6, height: 3.5, look: 12, name: 'chase' },
-  { dist: 6.0, height: 2.5, look: 10, name: 'close' },
   { dist: 12.5, height: 5.0, look: 14, name: 'wide' },
   { dist: 0.1, height: 1.15, look: 20, name: 'bumper' },
 ]

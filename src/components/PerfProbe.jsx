@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { perf, recordFrame, frameStats } from '../game/perf.js'
+import { getLevel } from '../game/quality.js'
 
 // Frame-time probe plus a hidden readout. Toggle with the ` key, or open the
 // page with ?perf. It records every frame into a ring buffer (no React state in
@@ -24,7 +25,7 @@ function report() {
   if (!s) return 'no frames yet'
   return [
     `GPU ${perf.gpu}`,
-    `buffer ${perf.buffer}`,
+    `buffer ${perf.buffer}   render level ${getLevel()}`,
     `frame ms  mean ${s.mean.toFixed(1)}  median ${s.median.toFixed(1)}  p99 ${s.p99.toFixed(1)}  => ${s.fps.toFixed(0)} fps`,
     `draw calls ${perf.calls}   triangles ${perf.triangles}   geometries ${perf.geometries}   textures ${perf.textures}`,
   ].join('\n')

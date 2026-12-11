@@ -503,3 +503,18 @@ Fish Pond has none of them and keeps its stylised world.
 - `components/carGlb.js` scales each model to `length` metres and stands its tyres on
   the contact patch. `pipes` places the boost flames.
 - `game/carShine.js` adds road, barrier and skyline to what paint and trim reflect.
+
+### Frame rate
+
+There is no quality setting. `src/game/quality.js` holds six render levels and
+`src/components/Governor.jsx` moves between them to keep the frame rate above 45:
+pixels drawn, 4x multisampling or SMAA, ambient occlusion and shadow-map size.
+Landscape geometry is identical on every level. Built-in (Intel) graphics start
+at level 3, others at 0; the last level is remembered in `localStorage`. Press
+`` ` `` in game to see the GPU, level and frame times; `?level=N` pins one in dev.
+
+`Boxes`/`Shapes` cut large scattered lists into ground squares so the ones out of
+view, or outside the shadow map, are not drawn.
+
+The modelled cars arrive with their front wheels posed turned; `trueUp()` in
+`carGlb.js` squares each wheel to its axle so it does not waggle as it spins.

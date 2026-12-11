@@ -129,7 +129,7 @@ function Stands({ list, mats }) {
       <Shapes items={bays} geometry={geo.roof} material={mats.sheet} castShadow receiveShadow />
       <Shapes items={bays} geometry={geo.fascia} material={mats.fascia} />
       {crowds.map((c, i) => (
-        <Shapes key={i} items={c.people} geometry={person} material={mats.crowd} colors={c.shirts} cull />
+        <Shapes key={i} items={c.people} geometry={person} material={mats.crowd} colors={c.shirts} />
       ))}
     </>
   )
