@@ -9,13 +9,15 @@
 //   shadow - largest shadow map
 import { useSyncExternalStore } from 'react'
 
+// coat: clear coat on the car paint (a second reflection lobe on the biggest
+// thing on screen). Dropped from level 3, where the picture is already softened.
 export const LEVELS = [
-  { dpr: 1.5, msaa: 4, ao: true, shadow: 4096 },
-  { dpr: 1.25, msaa: 0, ao: true, shadow: 4096 },
-  { dpr: 1, msaa: 0, ao: true, shadow: 2048 },
-  { dpr: 1, msaa: 0, ao: false, shadow: 2048 },
-  { dpr: 0.8, msaa: 0, ao: false, shadow: 2048 },
-  { dpr: 0.67, msaa: 0, ao: false, shadow: 1024 },
+  { dpr: 1.5, msaa: 4, ao: true, shadow: 4096, coat: true },
+  { dpr: 1.25, msaa: 0, ao: true, shadow: 4096, coat: true },
+  { dpr: 1, msaa: 0, ao: true, shadow: 2048, coat: true },
+  { dpr: 1, msaa: 0, ao: false, shadow: 2048, coat: false },
+  { dpr: 0.8, msaa: 0, ao: false, shadow: 2048, coat: false },
+  { dpr: 0.67, msaa: 0, ao: false, shadow: 1024, coat: false },
 ]
 
 const KEY = 'speed-racer:render-level'

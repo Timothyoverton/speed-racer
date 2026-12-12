@@ -18,7 +18,7 @@ import { THEME } from '../game/themes.js'
 import PerfProbe from './PerfProbe.jsx'
 import PostFx from './PostFx.jsx'
 import Governor from './Governor.jsx'
-import { useQuality } from '../game/quality.js'
+import { getLevel, useQuality } from '../game/quality.js'
 import { displayColor } from '../game/fxColor.js'
 import PhotoSky, { photoHorizon } from './PhotoSky.jsx'
 
@@ -42,9 +42,15 @@ const shadowSpan = PHOTO ? 85 : 110
 const shadowSize = PHOTO ? 4096 : 1024
 
 function SunFollow({ lightRef }) {
-  useFrame(() => {
+  const frame = useRef(0)
+  useFrame(({ gl }) => {
     const l = lightRef.current
     if (!l) return
+    // On the slower render levels the shadow map is redrawn every other frame:
+    // the sun follows the car in 4 m steps anyway, so the edge of a shadow
+    // lags by a frame at most, and the shadow pass is a big share of the cost.
+    gl.shadowMap.autoUpdate = false
+    gl.shadowMap.needsUpdate = getLevel() < 3 || (frame.current++ & 1) === 0
     let [px, py, pz] = carState.pos
     // move in whole steps so shadow edges don't crawl as the car drives
     const q = 4

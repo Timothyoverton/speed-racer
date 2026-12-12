@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { carShine } from '../game/carShine.js'
 import { THEME } from '../game/themes.js'
+import { useQuality } from '../game/quality.js'
 
 // The modelled cars (credits and licences in public/assets/CREDITS.md). Each is
 // scaled to a real length and stood on the game's contact patch, with the wheels
@@ -145,6 +146,14 @@ function trueUp(spin, axis) {
 export function useCarGlb(id, ghost, color, wheelR, wheelY) {
   const spec = CARS[id] || CARS.concept
   const { scene } = useGLTF(BASE + spec.url, DRACO)
+  const { coat } = useQuality()
+  const paints = useMemo(() => [], [scene, spec, ghost, color])
+  useEffect(() => {
+    for (const c of paints) {
+      c.clearcoat = coat ? 1 : 0
+      c.needsUpdate = true
+    }
+  }, [paints, coat])
   return useMemo(() => {
     const root = scene.clone(true)
     root.updateMatrixWorld(true)
@@ -167,7 +176,8 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
         // a night sky gives metal almost nothing to reflect, so the colour itself carries it
         c.metalness = THEME.city ? 0.25 : 0.6
         c.roughness = 0.38
-        c.clearcoat = 1
+        c.clearcoat = coat ? 1 : 0
+        paints.push(c)
         c.clearcoatRoughness = 0.04
         c.envMapIntensity = 1.25
         carShine(c)
@@ -217,7 +227,8 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
     root.traverse((o) => {
       if (!o.isMesh) return
       // plates and badges carry marks the licences don't cover
-      if (starts(o.material?.name || '', spec.hide) >= 0 || o.name === 'License Plate') {
+      // (the Concept's wipers are 24k triangles under a tinted screen: never seen)
+      if (starts(o.material?.name || '', spec.hide) >= 0 || o.name === 'License Plate' || o.name === 'BodyWindshieldWipers') {
         o.visible = false
         return
       }
@@ -359,5 +370,5 @@ export function useCarGlb(id, ghost, color, wheelR, wheelY) {
       brake,
       tailZ,
     }
-  }, [scene, spec, ghost, color, wheelR, wheelY])
+  }, [scene, spec, ghost, color, wheelR, wheelY, paints])
 }

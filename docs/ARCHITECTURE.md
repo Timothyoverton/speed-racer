@@ -516,5 +516,11 @@ at level 3, others at 0; the last level is remembered in `localStorage`. Press
 `Boxes`/`Shapes` cut large scattered lists into ground squares so the ones out of
 view, or outside the shadow map, are not drawn.
 
+What costs most on built-in graphics, found by switching parts off: trees and
+bushes (bushes are cut to a third of the leaf cards and cast no shadow; only trees
+within `fullWithin` of the road are full models), the car's clear coat (dropped
+from level 3, `coat` in `LEVELS`), and the shadow pass (redrawn every other frame
+from level 3). Test Pad and Slipstream are the heaviest tracks.
+
 The modelled cars arrive with their front wheels posed turned; `trueUp()` in
 `carGlb.js` squares each wheel to its axle so it does not waggle as it spins.

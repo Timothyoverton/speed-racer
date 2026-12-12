@@ -23,9 +23,14 @@ function grow(preset, seed) {
   // triangles each: thin out the wood, which nobody sees, and keep the crown full
   // by making the leaf cards bigger.
   const pine = preset.startsWith('Pine')
+  const bush = preset.startsWith('Bush')
+  // Bushes are the most numerous thing in view and nobody studies one: a third
+  // of the leaf cards, each bigger, covers the same ground for a third of the cost.
   const cut = pine
-    ? { sections: 0.5, segments: 0.6, children: 0.8, leaves: 0.8, size: 1.55 }
-    : { sections: 0.5, segments: 0.6, children: 0.85, leaves: 1.15, size: 1.7 }
+    ? { sections: 0.5, segments: 0.6, children: 0.8, leaves: 0.6, size: 1.8 }
+    : bush
+      ? { sections: 0.4, segments: 0.5, children: 0.6, leaves: 0.4, size: 2.4 }
+      : { sections: 0.5, segments: 0.6, children: 0.85, leaves: 0.85, size: 1.97 }
   for (const k in o.branch.sections) o.branch.sections[k] = Math.max(2, Math.round(o.branch.sections[k] * cut.sections))
   for (const k in o.branch.segments) o.branch.segments[k] = Math.max(3, Math.round(o.branch.segments[k] * cut.segments))
   for (const k in o.branch.children) o.branch.children[k] = Math.max(2, Math.round(o.branch.children[k] * cut.children))
@@ -73,7 +78,7 @@ function grow(preset, seed) {
   }
   lg.setAttribute('color', new THREE.BufferAttribute(shade, 3))
   leaves.vertexColors = true
-  return { bg, lg, bark, leaves, height, box, tris: ((bg.index?.count || 0) + (lg.index?.count || 0)) / 3 }
+  return { bg, lg, bark, leaves, height, box, bush, tris: ((bg.index?.count || 0) + (lg.index?.count || 0)) / 3 }
 }
 
 // Both sides of a leaf take the crown's light (three flips the normal on back
@@ -227,8 +232,8 @@ export default function Trees({ spots, species }) {
           <Shapes key={key} items={items} geometry={CARD} material={material} colors={tints} />
         ) : (
           <group key={key}>
-            <Shapes items={items} geometry={g.bg} material={g.bark} castShadow receiveShadow />
-            <Shapes items={items} geometry={g.lg} material={g.leaves} colors={tints} castShadow receiveShadow />
+            <Shapes items={items} geometry={g.bg} material={g.bark} castShadow={!g.bush} receiveShadow />
+            <Shapes items={items} geometry={g.lg} material={g.leaves} colors={tints} castShadow={!g.bush} receiveShadow />
           </group>
         ),
       )}
